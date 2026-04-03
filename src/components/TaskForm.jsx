@@ -1,0 +1,202 @@
+import React, { useState } from 'react';
+
+const TaskForm = ({data,closeTaskForm}) => {
+  // 1. Initial State
+  const [formData, setFormData] = useState({
+    assigned_to: data.assignedToId, 
+    title: data.title,
+    description: data.description,
+    taskStatus: data.taskStatus,
+    taskPriority: data.taskPriority,
+    startTime: data.startTime,
+    endTime: data.endTime
+  });
+
+  // 2. Handle Input Changes
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // 3. Handle Form Submission
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    // Ensure assigned_to is sent as an Integer, not a string
+    const payload = {
+      ...formData,
+      assigned_to: parseInt(formData.assigned_to) || null
+    };
+
+    console.log("Sending Payload:", payload);
+
+    // Example API call
+    /*
+    try {
+      const response = await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (response.ok) alert('Task Created!');
+    } catch (error) {
+      console.error(error);
+    }
+    */
+  };
+
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-500/50" onClick={closeTaskForm}>
+      <form onClick={(e) => e.stopPropagation()}
+        onSubmit={handleSubmit} 
+        className="w-full max-w-lg bg-white p-8 rounded-lg shadow-md"
+      >
+          <div className='relative flex items-center justify-center w-full pb-4'>
+            <h2 className="text-2xl font-bold text-gray-800 border-b">
+                Task Edit
+            </h2>
+            <span onClick={closeTaskForm} className="cursor-pointer absolute right-0">
+              <i className="fa-solid fa-xmark text-gray-500 hover:text-red-500"></i>
+            </span>
+          </div>
+
+        {/* Title Input */}
+        <div className="mb-4">
+          <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="title">
+            Task Title
+          </label>
+          <input
+            type="text"
+            name="title"
+            id="title"
+            value={formData.title}
+            onChange={handleChange}
+            required
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter task title"
+          />
+        </div>
+
+        {/* Assigned To (Integer) */}
+        <div className="mb-4">
+          <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="assigned_to">
+            Assigned User ID
+          </label>
+          <input
+            type="number"
+            name="assigned_to"
+            id="assigned_to"
+            value={formData.assigned_to}
+            onChange={handleChange}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="e.g. 101"
+          />
+        </div>
+
+        {/* Description Textarea */}
+        <div className="mb-4">
+          <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="description">
+            Description
+          </label>
+          <textarea
+            name="description"
+            id="description"
+            value={formData.description}
+            onChange={handleChange}
+            rows="3"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Task details..."
+          ></textarea>
+        </div>
+
+        {/* Grid for Enums (Status & Priority) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          
+          {/* Status Enum */}
+          <div>
+            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="taskStatus">
+              Status
+            </label>
+            <select
+              name="taskStatus"
+              id="taskStatus"
+              value={formData.taskStatus}
+              onChange={handleChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="TODO">To Do</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="DONE">Done</option>
+            </select>
+          </div>
+
+          {/* Priority Enum */}
+          <div>
+            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="taskPriority">
+              Priority
+            </label>
+            <select
+              name="taskPriority"
+              id="taskPriority"
+              value={formData.taskPriority}
+              onChange={handleChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="LOW">Low</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="HIGH">High</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Grid for Dates */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          
+          {/* Start Time */}
+          <div>
+            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="startTime">
+              Start Date
+            </label>
+            <input
+              type="date"
+              name="startTime"
+              id="startTime"
+              value={formData.startTime}
+              onChange={handleChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          {/* End Time */}
+          <div>
+            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="endTime">
+              End Date
+            </label>
+            <input
+              type="date"
+              name="endTime"
+              id="endTime"
+              value={formData.endTime}
+              onChange={handleChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        {/* Submit Button */}
+        <button
+          type="submit"
+          className="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded hover:bg-blue-700 transition duration-200"
+        >
+          Submit Task
+        </button>
+      </form>
+    </div>
+  );
+};
+
+export default TaskForm;

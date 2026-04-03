@@ -1,0 +1,59 @@
+import axios from "axios";
+
+const API = axios.create({
+  baseURL: "http://192.168.0.225:8080",
+});
+
+export const baseUrl = "http://192.168.0.225:8080";
+
+API.interceptors.request.use((config) => {
+  const token = localStorage.getItem('atk'); // Get token from storage
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+}, (error) => {
+  return Promise.reject(error);
+});
+
+export const api = {
+  get: (url, config = {}) => API.get(url, config),
+
+  post: (url, data, config = {}) => API.post(url, data, config),
+
+  put: (url, data, config = {}) => API.put(url, data, config),
+
+  delete: (url, config = {}) => API.delete(url, config),
+};
+
+export const chatApi = {
+  getOldMessages: (teamId) => api.get("/chat", { params: { teamId: teamId }, withCredentials: true }),
+  getFiles: (request) => api.post("/chat/getallfrombucket",request)
+}
+
+export const userApi = {
+  getUser: () => api.get("/me")
+}
+
+export const taskApi = {
+  getAllTask: (project_id) => api.get(`/tasks/project/${project_id}`)
+}
+
+export const awsApi = {
+  getPresignedUpload: (file) => api.post("chat/presignedUpload", file),
+  uploadToS3: (url, file) => axios.put(url, file),
+  getPresignedObject: (file) => api.post("chat/getpresignedobject", { "fileName": file })
+}
+
+export const teamApi = {
+  getAllTeam: (projectId) => api.get(`/team/allTeam/project/${projectId}`),
+  getAllMemberForTeam: (teamId) => api.get(`/team/${teamId}/members`)
+}
+
+export const projectApi = {
+  getAllProject: () => api.get("/projects/userMember"),
+  bulkImportProject: (payload) => api.post("/projects/bulk-import", payload)
+}
+
+export const signup = (user) => API.post("/signup", user, { withCredentials: true });
+export const signin = (user) => API.post("/signin", user, { withCredentials: true });

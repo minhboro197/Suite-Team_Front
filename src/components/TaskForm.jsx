@@ -1,16 +1,22 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { taskApi } from '../services/api';
 
 const TaskForm = ({data,closeTaskForm}) => {
   // 1. Initial State
   const [formData, setFormData] = useState({
+    project_id: localStorage.getItem("activeProject"),
+    team_id: localStorage.getItem("activeTeam"),
     assigned_to: data.assignedToId, 
     title: data.title,
     description: data.description,
     taskStatus: data.taskStatus,
-    taskPriority: data.taskPriority,
+    taskPriority: "MEDIUM",
     startTime: data.startTime,
     endTime: data.endTime
   });
+  useEffect(()=>{
+    console.log(data);
+  },[])
 
   // 2. Handle Input Changes
   const handleChange = (e) => {
@@ -24,15 +30,10 @@ const TaskForm = ({data,closeTaskForm}) => {
   // 3. Handle Form Submission
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // Ensure assigned_to is sent as an Integer, not a string
-    const payload = {
-      ...formData,
-      assigned_to: parseInt(formData.assigned_to) || null
-    };
 
-    console.log("Sending Payload:", payload);
-
+    console.log("Sending Payload:", formData);
+    const response = await taskApi.createTask(formData);
+    console.log(response);
     // Example API call
     /*
     try {
@@ -87,7 +88,7 @@ const TaskForm = ({data,closeTaskForm}) => {
             Assigned User ID
           </label>
           <input
-            type="number"
+            type="text"
             name="assigned_to"
             id="assigned_to"
             value={formData.assigned_to}
@@ -128,9 +129,10 @@ const TaskForm = ({data,closeTaskForm}) => {
               onChange={handleChange}
               className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <option value="TODO">To Do</option>
+              <option value="PENDING">Pending</option>
               <option value="IN_PROGRESS">In Progress</option>
-              <option value="DONE">Done</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="CANCELLED">Cancelled</option>
             </select>
           </div>
 

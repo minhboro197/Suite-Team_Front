@@ -36,7 +36,9 @@ export const userApi = {
 }
 
 export const taskApi = {
-  getAllTask: (project_id) => api.get(`/tasks/project/${project_id}`)
+  createTask: (payload) => api.post('/tasks', payload),
+  getAllTask: (project_id) => api.get(`/tasks/project/${project_id}`),
+  getAllTaskFromTeam: (project_id, team_id) => api.get(`/tasks/project/${project_id}/team/${team_id}`)
 }
 
 export const awsApi = {

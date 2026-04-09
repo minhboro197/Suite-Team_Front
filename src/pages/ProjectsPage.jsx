@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
 import CreateProjectModal from "../components/CreateProjectModel";
-import { projectApi } from "../services/api";
+import { projectApi, teamApi } from "../services/api";
 
 export default function ProjectSidePanel() {
     // State for the sidebar visibility
     const [isOpen, setIsOpen] = useState(true);
-    
+
+    const [activeProject, setActiveProject] = useState(
+        Number(localStorage.getItem("activeProject")) || null
+    );
+    const setNewActiveProject = async (id) => {
+        localStorage.setItem("activeProject", id);
+        window.location.reload();
+    }
     // State for the modal and projects data
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [projects, setProjects] = useState([]);
@@ -15,6 +22,11 @@ export default function ProjectSidePanel() {
             const response = await projectApi.getAllProject();
             if (response.data.length) {
                 setProjects(response.data);
+                const id = localStorage.getItem("activeProject");
+                if(id !== null){
+                    return id;
+                }
+                localStorage.setItem("activeProject", response.data[0].id);
             return response.data[0].id;
             }
         } catch (error) {
@@ -22,10 +34,23 @@ export default function ProjectSidePanel() {
         }
     };
 
+     const loadTeam = async (projectId) => {
+        try {
+            console.log(projectId);
+          const response = await teamApi.getAllTeam(projectId);
+          if (response.data.length) {
+            localStorage.setItem("activeTeam", response.data[0].teamId);
+          }
+        } catch (error) {
+          console.error("Failed to load team", error);
+        }
+      };
+
     useEffect(() => {
     const initialize = async () => {
         try {
-            await loadProject();
+            const id = await loadProject();
+            await loadTeam(id);
         } catch (error) {
         console.error("Initialization error:", error);
         }
@@ -58,7 +83,11 @@ export default function ProjectSidePanel() {
 
                 <div className="flex-1 overflow-y-auto p-3 space-y-1">
                     {projects.map(project => (
-                        <div className="p-2 rounded hover:bg-gray-200 cursor-pointer text-sm font-medium text-gray-700 flex justify-between">
+                        <div onClick={()=> setNewActiveProject(project.id)} className={`p-2 rounded hover:bg-gray-200 cursor-pointer text-sm font-medium text-gray-700 flex justify-between  ${
+                            activeProject === project.id 
+                                ? "bg-blue-100 border-l-4 border-l-blue-500"  // Active Style
+                                : "hover:bg-gray-50"                           // Inactive (default) Style
+                        }`}>
                             <span className="truncate pr-2">{project.name}</span>
                             {/* <span className="text-xs text-gray-500 bg-gray-200 px-2 py-0.5 rounded-full">{project.teamCount}</span> */}
                         </div>

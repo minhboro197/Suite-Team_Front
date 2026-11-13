@@ -14,7 +14,7 @@ export default function SignIn(){
             const response = await signin(form);
             localStorage.setItem('atk', response.data)
             localStorage.setItem('email',form.email)
-            navigate("/home");
+            navigate("/kanban");
         } catch (err) {
             alert("Sign In failed!");
         }

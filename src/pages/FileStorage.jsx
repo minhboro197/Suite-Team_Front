@@ -2,7 +2,41 @@ import React, { useEffect, useState } from 'react';
 import { chatApi } from '../services/api';
 import { getFileCategory } from '../utils/fileHelpers';
 import ChatBox from './ChatBox';
+import { useProject, useTeam, useTask } from "../services/useQueryApi";
 
+const TeamChoice = ({ teams, activeTeam, teamLoading, onTeamChange }) => {
+
+    const handleTeamChange = (e) => {
+        const selectedId = Number(e.target.value);
+        onTeamChange(selectedId); // Tell the parent component about the change
+    };
+
+    return (
+        <div className="w-full pb-4">
+            <div className="z-0">
+                <div className="flex items-center space-x-3">
+                    <span className="text-xs font-bold uppercase tracking-wider">
+                        Current Team:
+                    </span>
+                    <select
+                        name="teams"
+                        id="teams"
+                        value={activeTeam || ""}
+                        onChange={handleTeamChange}
+                        disabled={teamLoading}
+                        className="w-48 px-3 py-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors cursor-pointer shadow-sm disabled:opacity-50"
+                    >
+                        {teams?.map((t) => (
+                            <option key={t.teamId} value={t.teamId}>
+                                {`Team ${t.teamName}`}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            </div>
+        </div>
+    );
+};
 
 export default function FileStorage() {
     // State for search input and the current view mode ('grid' or 'list')
@@ -10,12 +44,50 @@ export default function FileStorage() {
     const [viewMode, setViewMode] = useState('grid');
     const [files, setFiles] = useState([]);
     // Filter files based on the search query
+
+
+    // 1. Project Initialization
+    const { data: project, isLoading: projectLoading } = useProject();
+    const projectId = project?.data?.[0]?.id;
+
+    const [activeProject, setActiveProject] = useState(() => {
+        const saved = localStorage.getItem("activeProject");
+        return saved !== null ? Number(saved) : undefined;
+    });
+
+    useEffect(() => {
+        if (!activeProject && projectId) {
+            setActiveProject(projectId);
+        }
+    }, [projectId, activeProject]);
+
+    // 2. Team Initialization
+    const { data: team, isLoading: teamLoading } = useTeam(activeProject);
+    const teamId = team?.data?.[0]?.teamId;
+
+    const [activeTeam, setActiveTeam] = useState(() => {
+        const saved = localStorage.getItem("activeTeam");
+        return saved !== null ? Number(saved) : undefined;
+    });
+
+    useEffect(() => {
+        if (!team?.data) return;
+        const isValidTeam = team.data.some((t) => t.teamId === activeTeam);
+
+        if (!isValidTeam && teamId) {
+            setActiveTeam(teamId);
+            localStorage.setItem("activeTeam", teamId.toString());
+        }
+    }, [team?.data, teamId, activeTeam]);
+
+
+
     const filteredFiles = files.filter((file) =>
         file.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
     const getFile = async () => {
-        const response = await chatApi.getFiles({ directory: localStorage.getItem("activeProject") + "/" + localStorage.getItem("activeTeam") });
+        const response = await chatApi.getFiles({ directory: activeProject + "/" + activeTeam });
         setFiles(response.data)
     }
 
@@ -28,7 +100,7 @@ export default function FileStorage() {
             }
         };
         initialize();
-    }, []);
+    }, [activeTeam]);
 
     // Helper function to render different icons based on file type
     const getFileIcon = (type) => {
@@ -57,8 +129,19 @@ export default function FileStorage() {
         }
     };
 
+    const handleTeamSelection = (newTeamId) => {
+        setActiveTeam(newTeamId);
+        localStorage.setItem("activeTeam", newTeamId.toString());
+    };
+
     return (
         <div className="max-w-6xl mx-auto p-6 bg-white min-h-screen text-gray-800">
+            <TeamChoice
+                teams={team?.data}
+                activeTeam={activeTeam}
+                teamLoading={teamLoading}
+                onTeamChange={handleTeamSelection}
+            />
             <ChatBox></ChatBox>
             {/* Header Controls: Search & View Toggles */}
             <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4">

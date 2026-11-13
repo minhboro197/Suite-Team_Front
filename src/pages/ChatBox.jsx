@@ -10,7 +10,7 @@ export default function ChatBox(){
         Number(localStorage.getItem("activeProject")) || null
     );
     const [activeChat, setActiveChat] = useState(
-        Number(localStorage.getItem("activeChat")) || null
+        Number(localStorage.getItem("activeChat")) || localStorage.getItem("activeTeam")
     );
     
     const [showEmoji, setShowEmoji] = useState(false);
@@ -58,6 +58,7 @@ export default function ChatBox(){
     const fetchTeams = async () => {
         try{
             const response = await teamApi.getAllTeam(activeProject);
+            //console.log(response.data);
             setTeams(response.data);
            if(activeChat !== null){
                 const foundChat = response.data.find(chat => chat.teamId === activeChat);

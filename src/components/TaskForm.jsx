@@ -1,22 +1,33 @@
 import React, { useEffect, useState } from 'react';
-import { taskApi } from '../services/api';
+import { taskApi, teamApi } from '../services/api';
 
-const TaskForm = ({data,closeTaskForm}) => {
+const TaskForm = ({ data, type, closeTaskForm }) => {
   // 1. Initial State
   const [formData, setFormData] = useState({
     project_id: localStorage.getItem("activeProject"),
     team_id: localStorage.getItem("activeTeam"),
-    assigned_to: data.assignedToId, 
+    taskId: data.id?.toString(),
+    assigned_to: data.assignedToEmail,
     title: data.title,
     description: data.description,
     taskStatus: data.taskStatus,
-    taskPriority: "MEDIUM",
+    taskPriority: data.taskPriority,
     startTime: data.startTime,
     endTime: data.endTime
   });
-  useEffect(()=>{
+
+  const [teamMember, setTeamMember] = useState(null);
+
+  const getTeamMember = async () => {
+    const response = await teamApi.getAllMemberForTeam(localStorage.getItem("activeTeam"))
+    setTeamMember(response.data);
+    console.log(response.data)
+  }
+  useEffect(() => {
     console.log(data);
-  },[])
+    //console.log(type);
+    getTeamMember();
+  }, [])
 
   // 2. Handle Input Changes
   const handleChange = (e) => {
@@ -29,41 +40,40 @@ const TaskForm = ({data,closeTaskForm}) => {
 
   // 3. Handle Form Submission
   const handleSubmit = async (e) => {
-    e.preventDefault();
-
     console.log("Sending Payload:", formData);
-    const response = await taskApi.createTask(formData);
-    console.log(response);
-    // Example API call
-    /*
-    try {
-      const response = await fetch('/api/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (response.ok) alert('Task Created!');
-    } catch (error) {
-      console.error(error);
+    e.preventDefault();
+    if (type === 'create') {
+      const response = await taskApi.createTask(formData);
+      console.log(response);
+    } else if (type === 'edit') {
+      const response = await taskApi.editTask(formData);
+      console.log(response);
     }
-    */
+    window.location.reload();
   };
 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-500/50" onClick={closeTaskForm}>
       <form onClick={(e) => e.stopPropagation()}
-        onSubmit={handleSubmit} 
+        onSubmit={handleSubmit}
         className="w-full max-w-lg bg-white p-8 rounded-lg shadow-md"
       >
-          <div className='relative flex items-center justify-center w-full pb-4'>
+        <div className='relative flex items-center justify-center w-full pb-4'>
+          {type == 'edit' && (
             <h2 className="text-2xl font-bold text-gray-800 border-b">
-                Task Edit
+              Edit Task
             </h2>
-            <span onClick={closeTaskForm} className="cursor-pointer absolute right-0">
-              <i className="fa-solid fa-xmark text-gray-500 hover:text-red-500"></i>
-            </span>
-          </div>
+          )}
+          {type == 'create' && (
+            <h2 className="text-2xl font-bold text-gray-800 border-b">
+              Create Task
+            </h2>
+          )}
+          <span onClick={closeTaskForm} className="cursor-pointer absolute right-0">
+            <i className="fa-solid fa-xmark text-gray-500 hover:text-red-500"></i>
+          </span>
+        </div>
 
         {/* Title Input */}
         <div className="mb-4">
@@ -82,20 +92,24 @@ const TaskForm = ({data,closeTaskForm}) => {
           />
         </div>
 
-        {/* Assigned To (Integer) */}
+
         <div className="mb-4">
           <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="assigned_to">
-            Assigned User ID
+            Assigned teammate
           </label>
-          <input
-            type="text"
+          <select
             name="assigned_to"
             id="assigned_to"
             value={formData.assigned_to}
             onChange={handleChange}
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="e.g. 101"
-          />
+          >
+            {teamMember?.map((t) => (
+              <option key={t.email} value={t.email}>
+                {`${t.email}-(${t.roleInTeam})`}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Description Textarea */}
@@ -116,7 +130,7 @@ const TaskForm = ({data,closeTaskForm}) => {
 
         {/* Grid for Enums (Status & Priority) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          
+
           {/* Status Enum */}
           <div>
             <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="taskStatus">
@@ -157,7 +171,7 @@ const TaskForm = ({data,closeTaskForm}) => {
 
         {/* Grid for Dates */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-          
+
           {/* Start Time */}
           <div>
             <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="startTime">
@@ -189,13 +203,13 @@ const TaskForm = ({data,closeTaskForm}) => {
           </div>
         </div>
 
-        {/* Submit Button */}
         <button
           type="submit"
           className="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded hover:bg-blue-700 transition duration-200"
         >
           Submit Task
         </button>
+
       </form>
     </div>
   );

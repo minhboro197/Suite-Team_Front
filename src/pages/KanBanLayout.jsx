@@ -3,6 +3,8 @@ import Kanban from "./Kanban";
 import ProjectSidePanel from "./ProjectsPage";
 
 export default function KanBanLayout({ children }) {
+    const theme = localStorage.getItem("theme");
+    const currtheme = theme == null ? 1 : theme;
     return (
         <div className="min-h-screen bg-white flex flex-col">
 
@@ -12,7 +14,8 @@ export default function KanBanLayout({ children }) {
                 <ProjectSidePanel />
 
                 {/* Main Page Content */}
-                <main className="flex-1 p-8 overflow-y-auto bg-white transition-all duration-300">
+                <main style={{ backgroundImage: `url(${'../bg/'+currtheme+'.jpg'})` }}
+                className="bg-cover bg-center bg-no-repeat w-full rounded-lg flex-1 p-8 overflow-y-auto bg-white transition-all duration-300">
                     {children ? children : (
                         <div>
                             <Kanban></Kanban>

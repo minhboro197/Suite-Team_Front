@@ -6,23 +6,29 @@ import SockJS from "sockjs-client/dist/sockjs";
 import { Client } from "@stomp/stompjs"
 import FileUpload from "./FileUpload";
 import TaskForm from "../components/TaskForm";
+import { useProject, useTeam, useTask } from "../services/useQueryApi";
 
 const defaultTaskData = (task_status) => {
     return {
-        assignedToId: "",
+        assignedToEmail: localStorage.getItem("email"),
         title: "",
         description: "",
         taskStatus: task_status,
-        taskPriority: "",
+        taskPriority: "LOW",
         startTime: "",
         endTime: ""
     };
 };
 
-export default function Kanban() {
-    const [teams, setTeams] = useState([]);
-    return <>
-        <div className="h-screen w-full">
+const TeamChoice = ({ teams, activeTeam, teamLoading, onTeamChange }) => {
+
+    const handleTeamChange = (e) => {
+        const selectedId = Number(e.target.value);
+        onTeamChange(selectedId); // Tell the parent component about the change
+    };
+
+    return (
+        <div className="bg-gray-500/60 rounded-lg w-fit p-2 m-2">
             <div className="z-0">
                 <div className="flex items-center space-x-3">
                     <span className="text-xs font-bold uppercase tracking-wider">
@@ -31,69 +37,131 @@ export default function Kanban() {
                     <select
                         name="teams"
                         id="teams"
-                        // onChange={handleChange}
-                        // Changed from w-full to a fixed width (w-48) so it doesn't stretch 
-                        className="w-48 px-3 py-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors cursor-pointer shadow-sm"
+                        value={activeTeam || ""}
+                        onChange={handleTeamChange}
+                        disabled={teamLoading}
+                        className="w-48 px-3 py-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors cursor-pointer shadow-sm disabled:opacity-50"
                     >
-                        {/* Note: I changed your values from task statuses to team IDs */}
-                        <option value="1">Team 1</option>
-                        <option value="2">Team 2</option>
-                        <option value="3">Team 3</option>
-                        <option value="4">Team 4</option>
+                        {teams?.map((t) => (
+                            <option key={t.teamId} value={t.teamId}>
+                                {`Team ${t.teamName}`}
+                            </option>
+                        ))}
                     </select>
                 </div>
-                <Board></Board>
-                <ChatBox></ChatBox>
             </div>
         </div>
-    </>
+    );
 };
 
-const Board = () => {
+export default function Kanban() {
+    const [teams, setTeams] = useState([]);
+
+    // 1. Project Initialization
+    const { data: project, isLoading: projectLoading } = useProject();
+    const projectId = project?.data?.[0]?.id;
+
+    const [activeProject, setActiveProject] = useState(() => {
+        const savedProject = localStorage.getItem("activeProject");
+        return savedProject !== null ? Number(savedProject) : undefined;
+    });
+
+    useEffect(() => {
+        if (!activeProject && projectId) setActiveProject(projectId);
+    }, [projectId, activeProject]);
+
+    // 2. Team Initialization (Reacts to activeProject)
+    const { data: team, isLoading: teamLoading } = useTeam(activeProject);
+    const teamId = team?.data?.[0]?.teamId;
+
+    const [activeTeam, setActiveTeam] = useState(() => {
+        const savedTeam = localStorage.getItem("activeTeam");
+        return savedTeam !== null ? Number(savedTeam) : undefined;
+    });
+
+    useEffect(() => {
+        if (!team?.data) return;
+        const isValidTeam = team.data.some((t) => t.teamId === activeTeam);
+        if (!isValidTeam && teamId) {
+            setActiveTeam(teamId);
+        }
+    }, [team?.data, teamId, activeTeam]);
+
+
+    // 3. Dropdown
+    const handleTeamSelection = (newTeamId) => {
+        setActiveTeam(newTeamId);
+        localStorage.setItem("activeTeam", newTeamId.toString());
+    };
+
+    return (
+        <div
+        className="h-screen w-full">
+            <div className=" z-0">
+                {/* 5. Pass state and handler as props to TeamChoice */}
+                <TeamChoice
+                    teams={team?.data}
+                    activeTeam={activeTeam}
+                    teamLoading={teamLoading}
+                    onTeamChange={handleTeamSelection}
+                />
+
+                {/* 5. Pass the IDs down so the Board can fetch the right tasks */}
+                <Board activeProject={activeProject} activeTeam={activeTeam} />
+                <ChatBox />
+            </div>
+        </div>
+    );
+};
+
+const Board = ({ activeProject, activeTeam }) => {
     const [cards, setCard] = useState([]);
     const [stompClient, setStompClient] = useState(null);
     const [connected, setConnected] = useState(false);
+    const [teams, setTeam] = useState(null);
 
-    const [activeProject, setActiveProject] = useState(
-        Number(localStorage.getItem("activeProject")) || null
-    );
-    const [activeTeam, setActiveTeam] = useState(
-        Number(localStorage.getItem("activeTeam")) || null
-    )
+    // 1. Fetch Project
+    const { data: project, isLoading: projectLoading } = useProject();
+    const projectId = project?.data?.[0]?.id;
 
-    const loadProject = async () => {
-        try {
-            const response = await projectApi.getAllProject();
-            if (response.data.length) {
-                localStorage.setItem("activeProject", response.data[0].id);
-                return response.data[0].id;
-            }
-        } catch (error) {
-            console.error("Failed to fetch projects:", error);
+    // const [activeProject, setActiveProject] = useState(() => {
+    //     const saved = localStorage.getItem("activeProject");
+    //     return saved !== null ? Number(saved) : undefined; 
+    // });
+
+
+    useEffect(() => {
+        if (!activeProject && projectId) {
+            setActiveProject(projectId);
         }
-    }
+    }, [projectId, activeProject]);
 
-    const loadTeam = async (projectId) => {
-        try {
-            const response = await teamApi.getAllTeam(projectId);
-            console.log(response.data);
-            if (response.data.length) {
-                localStorage.setItem("activeTeam", response.data[0].teamId);
-            }
-            return response.data[0].teamId;
-        } catch (error) {
-            console.error("Failed to load team", error);
-        }
-    };
+    const { data: team, isLoading: teamLoading } = useTeam(activeProject);
+    const teamId = team?.data?.[0]?.teamId;
 
-    const fetchTask = async (projectId, teamId) => {
-        try {
-            const response = await taskApi.getAllTaskFromTeam(projectId, teamId);
-            setCard(response.data);
-        } catch (error) {
-            console.error("Failed to fetch messages:", error);
+    // const [activeTeam, setActiveTeam] = useState(() => {
+    //     const saved = localStorage.getItem("activeTeam");
+    //     return saved !== null ? Number(saved) : undefined;
+    // });
+
+    // Validate and update activeTeam whenever team data changes
+    useEffect(() => {
+        // Wait until we actually have team data for the activeProject
+        if (!team?.data) return;
+
+        // Check if the current activeTeam exists in this new list
+        const isValidTeam = team.data.some((t) => t.teamId === activeTeam);
+
+        // If the old team doesn't belong to this project (or is undefined), reset it
+        if (!isValidTeam && teamId) {
+            //setActiveTeam(teamId);
+            localStorage.setItem("activeTeam", teamId.toString()); // Optional: save the auto-correction
         }
-    }
+    }, [team?.data, teamId, activeTeam]);
+
+    // 7. Fetch Tasks (reacts automatically to both IDs)
+    const { data: task, isLoading: taskLoading } = useTask(activeProject, activeTeam);
+    const tasks = task?.data;
 
     const connect = () => {
         const stompHeaders = {
@@ -108,7 +176,8 @@ const Board = () => {
 
         client.onConnect = () => {
             setConnected(true);
-
+            // console.log(activeProject)
+            // console.log(activeTeam)
             client.subscribe("/topic/team/" + activeTeam, (msg) => {
                 //const payload = JSON.parse(msg.body);
                 //setMessages((prev) => [...prev,payload]); // new prev with new payload
@@ -122,19 +191,10 @@ const Board = () => {
     useEffect(() => {
         const initialize = async () => {
             try {
-                const projectId = localStorage.getItem("activeProject");
-                //const teamId = localStorage.getItem("activeTeam");
-
-                // 1. THE GUARD: If either is null, stop right here and do nothing.
-                if (!projectId) {
-                    console.log("Waiting for project and team IDs...");
-                    return;
+                if (tasks) {
+                    setCard(tasks);
+                    //console.log(tasks)
                 }
-                //const id = await loadProject();
-                //if (id) {
-                const teamId = await loadTeam(projectId);
-                await fetchTask(projectId, teamId);
-                //}
 
                 connect();
             } catch (error) {
@@ -143,9 +203,9 @@ const Board = () => {
         };
 
         initialize();
-    }, []);
+    }, [tasks]);
 
-    return <div className="flex h-full w-full">
+    return <div className="flex h-full w-full bg-gray-500/60 pb-20 rounded-lg">
         <Column
             title="Pending"
             column="PENDING"
@@ -185,8 +245,33 @@ const Board = () => {
 }
 
 const Column = ({ title, headingColor, column, cards, setCard, stompClient }) => {
+    const [sortByUrgency, setSortByUrgency] = useState(true);
+
+    const [editingCard, setEditingCard] = useState(null);
+
     const [openCreateTask, setOpenCreateTask] = useState(false);
+    const [openEditTask, setOpenEditTask] = useState(false);
+
     const [active, setActive] = useState(false);
+
+    const now = new Date().getTime();
+
+    const handleCardEdit = (card) => {
+        //console.log(card);
+        setEditingCard(
+            {   
+                id: card.id,
+                assignedToEmail: card.assignedToEmail,
+                title: card.title,
+                description: card.description,
+                taskStatus: card.taskStatus,
+                taskPriority: card.taskPriority,
+                startTime: card.startTime,
+                endTime: card.endTime
+            });
+        setOpenEditTask(true);
+        //console.log(editingCard);
+    }
 
     const handleDragStart = (e, card) => {
         e.dataTransfer.setData("cardId", card.id);
@@ -219,13 +304,54 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient }) =>
     }
 
     const filteredCards = cards.filter((c) => c.taskStatus === column);
+
+    const sortedCards = sortByUrgency 
+        ? [...filteredCards].sort((a, b) => {
+            
+            const timeA = new Date(a.endTime).getTime();
+            const timeB = new Date(b.endTime).getTime();
+
+            const distanceA = Math.abs(timeA - now);
+            const distanceB = Math.abs(timeB - now);
+
+            return distanceA - distanceB;
+        })
+        : filteredCards; // Else normal
+    
+    // Group the filtered cards by assignedToEmail
+    const groupedCards = sortedCards.reduce((acc, card) => {
+        // Fallback to 'Unassigned' if there is no email
+        const email = card.assignedToEmail || 'Unassigned'; 
+        
+        if (!acc[email]) {
+            acc[email] = [];
+        }
+        acc[email].push(card);
+        
+        return acc;
+    }, {});
+
     return (
-        <div className="w-100 m-2">
+        
+        <div
+        className="w-100 m-1">
+            <label className="flex items-center gap-1 text-xs text-black cursor-pointer w-fit ">
+                    <input 
+                        type="checkbox" 
+                        checked={sortByUrgency}
+                        onChange={(e) => setSortByUrgency(e.target.checked)}
+                        className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 cursor-pointer"
+                    />
+                    Sort by deadline
+                </label>
             {openCreateTask && (
-                <TaskForm data={defaultTaskData(column)} closeTaskForm={() => setOpenCreateTask(false)} />
+                <TaskForm data={defaultTaskData(column)} type={'create'} closeTaskForm={() => setOpenCreateTask(false)} />
+            )}
+            {openEditTask && (
+                <TaskForm data={editingCard} type={'edit'} closeTaskForm={() => setOpenEditTask(false)} />
             )}
             <div className={`mb-3 flex items-center justify-between p-3 rounded-lg shadow-sm ${headingColor}`}>
-                {/* Left side: Title and Badge */}
+                
                 <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider">
                         {title}
@@ -235,7 +361,7 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient }) =>
                     </span>
                 </div>
 
-                {/* Right side: Button */}
+                
                 <button
                     onClick={() => setOpenCreateTask(true)}
                     className="flex items-center justify-center w-7 h-7 rounded-md bg-purple-500 text-white hover:bg-purple-600 transition-colors focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-1"
@@ -244,25 +370,46 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient }) =>
                     +
                 </button>
             </div>
+            
+            
             <div onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleOnDrop}
-                className={`h-full w-full rounded transition-colors pt-2 ${active ? "bg-neutral-800" : "bg-neutral-400"}`}>
-                {filteredCards.map((c) => {
-                    return <Card key={c.id} {...c} handleDragStart={handleDragStart} setOpenCreateTask={setOpenCreateTask} />
-                })}
+                className={`h-full w-full rounded transition-colors pt-2 pb-4 ${active ? "bg-neutral-800" : "bg-gray-400/90"}`}>
+                
+                {Object.entries(groupedCards).map(([email, cardsInGroup]) => (
+                    <div key={email} className="mb-3">
+                        {/* Group Header (Email Label) */}
+                        <div className="px-2 mb-1">
+                            <span className="text-xs font-semibold text-gray-700 bg-white/50 px-2 py-1 rounded-md">
+                                {email}
+                            </span>
+                        </div>
+                        
+                        {/* Cards inside this group */}
+                        {cardsInGroup.map((c) => (
+                            <Card 
+                                key={c.id} 
+                                {...c} 
+                                handleDragStart={handleDragStart} 
+                                handleCardEdit={handleCardEdit} 
+                            />
+                        ))}
+                    </div>
+                ))}
+                
             </div>
         </div>
     );
 };
 
-const Card = ({ title, id, taskStatus, assigned_to, description, taskPriority, startTime, endTime, handleDragStart, setOpenCreateTask }) => {
+const Card = ({ title, id, taskStatus, assignedToEmail, description, taskPriority, startTime, endTime, handleDragStart, handleCardEdit }) => {
     return <>
         <div draggable="true"
-            onClick={() => setOpenCreateTask(true)}
+            onClick={() => handleCardEdit({ title, id, taskStatus, assignedToEmail, description, taskPriority, startTime, endTime })}
             onDragStart={(e) => handleDragStart(e, { id, title, taskStatus })}
-            className="cursor-grab active:cursor-grabbing bg-neutral-200 m-2 p-2 rounded">
-            <p className="text-sm">{description}</p>
+            className="cursor-grab active:cursor-grabbing bg-neutral-100 m-2 p-2 rounded">
+            <p className="text-sm">{title}</p>
         </div>
     </>
 };

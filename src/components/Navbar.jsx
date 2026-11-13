@@ -1,13 +1,22 @@
 import { Link, useNavigate } from "react-router-dom";
+import { useQueryClient } from '@tanstack/react-query';
+import { NavLink } from 'react-router-dom'
+
 
 export default function Navbar() {
     const navigate = useNavigate();
     const token = localStorage.getItem("atk");
-
+    const queryClient = useQueryClient();
     const handleLogout = () => {
         localStorage.removeItem("atk");
+        queryClient.clear();
         navigate("/signin");
     };
+
+    const getLinkClass = ({ isActive }) =>
+    isActive
+        ? "text-blue-600 bg-blue-50 font-semibold px-3 py-2 rounded-md transition-colors"
+        : "text-gray-600 hover:text-blue-600 font-medium px-3 py-2 rounded-md transition-colors";
 
     return (
         <nav className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50">
@@ -26,36 +35,36 @@ export default function Navbar() {
                     {token ? (
                         /* --- LOGGED IN STATE --- */
                         <>
-                            <Link 
+                            <NavLink 
                                 to="/home" 
-                                className="text-gray-600 hover:text-blue-600 font-medium px-3 py-2 rounded-md transition-colors"
+                                className={getLinkClass}
                             >
                                 Dashboard
-                            </Link>
-                            <Link 
+                            </NavLink>
+                            {/* <NavLink 
                                 to="/projects" 
-                                className="text-gray-600 hover:text-blue-600 font-medium px-3 py-2 rounded-md transition-colors"
+                                className={getLinkClass}
                             >
                                 Projects
-                            </Link>
-                            <Link 
+                            </NavLink> */}
+                            <NavLink 
                                 to="/kanban" 
-                                className="text-gray-600 hover:text-blue-600 font-medium px-3 py-2 rounded-md transition-colors"
+                                className={getLinkClass}
                             >
                                 Kanban
-                            </Link>
-                            <Link 
+                            </NavLink>
+                            <NavLink
                                 to="/gantt" 
-                                className="text-gray-600 hover:text-blue-600 font-medium px-3 py-2 rounded-md transition-colors"
+                                className={getLinkClass}
                             >
                                 Gantt
-                            </Link>
-                            <Link 
+                            </NavLink>
+                            <NavLink
                                 to="/files" 
-                                className="text-gray-600 hover:text-blue-600 font-medium px-3 py-2 rounded-md transition-colors"
+                                className={getLinkClass}
                             >
                                 Files
-                            </Link>
+                            </NavLink>
                             <button 
                                 onClick={handleLogout} 
                                 className="ml-2 px-4 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 font-medium transition-colors focus:ring-4 focus:ring-red-100"

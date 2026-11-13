@@ -16,6 +16,17 @@ API.interceptors.request.use((config) => {
   return Promise.reject(error);
 });
 
+API.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      localStorage.removeItem('atk');
+      //window.location.replace('/signin');
+    }
+
+  }
+)
+
 export const api = {
   get: (url, config = {}) => API.get(url, config),
 
@@ -28,7 +39,7 @@ export const api = {
 
 export const chatApi = {
   getOldMessages: (teamId) => api.get("/chat", { params: { teamId: teamId }, withCredentials: true }),
-  getFiles: (request) => api.post("/chat/getallfrombucket",request)
+  getFiles: (request) => api.post("/chat/getallfrombucket", request)
 }
 
 export const userApi = {
@@ -37,6 +48,7 @@ export const userApi = {
 
 export const taskApi = {
   createTask: (payload) => api.post('/tasks', payload),
+  editTask: (payload) => api.put('/tasks', payload),
   getAllTask: (project_id) => api.get(`/tasks/project/${project_id}`),
   getAllTaskFromTeam: (project_id, team_id) => api.get(`/tasks/project/${project_id}/team/${team_id}`)
 }
@@ -54,7 +66,8 @@ export const teamApi = {
 
 export const projectApi = {
   getAllProject: () => api.get("/projects/userMember"),
-  bulkImportProject: (payload) => api.post("/projects/bulk-import", payload)
+  bulkImportProject: (payload) => api.post("/projects/bulk-import", payload),
+  bulkUpdateProject: (payload) => api.put("/projects/bulk-update", payload)
 }
 
 export const signup = (user) => API.post("/signup", user, { withCredentials: true });

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { taskApi, teamApi } from '../services/api';
+import CommentModel from './CommentModel';
 
 const TaskForm = ({ data, type, closeTaskForm }) => {
   // 1. Initial State
@@ -21,10 +22,10 @@ const TaskForm = ({ data, type, closeTaskForm }) => {
   const getTeamMember = async () => {
     const response = await teamApi.getAllMemberForTeam(localStorage.getItem("activeTeam"))
     setTeamMember(response.data);
-    console.log(response.data)
+    //console.log(response.data)
   }
   useEffect(() => {
-    console.log(data);
+    //console.log(data);
     //console.log(type);
     getTeamMember();
   }, [])
@@ -57,7 +58,7 @@ const TaskForm = ({ data, type, closeTaskForm }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-500/50" onClick={closeTaskForm}>
       <form onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
-        className="w-full max-w-lg bg-white p-8 rounded-lg shadow-md"
+        className="w-full max-w-lg bg-white p-8 rounded-lg shadow-md max-h-[95vh] overflow-y-auto"
       >
         <div className='relative flex items-center justify-center w-full pb-4'>
           {type == 'edit' && (
@@ -202,6 +203,8 @@ const TaskForm = ({ data, type, closeTaskForm }) => {
             />
           </div>
         </div>
+
+      <CommentModel taskId={data.id?.toString()}></CommentModel>
 
         <button
           type="submit"

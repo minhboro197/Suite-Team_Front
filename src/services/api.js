@@ -21,7 +21,7 @@ API.interceptors.response.use(
   (error) => {
     if (error.response && error.response.status === 401) {
       localStorage.removeItem('atk');
-      //window.location.replace('/signin');
+      window.location.replace('/signin');
     }
 
   }
@@ -69,6 +69,9 @@ export const projectApi = {
   bulkImportProject: (payload) => api.post("/projects/bulk-import", payload),
   bulkUpdateProject: (payload) => api.put("/projects/bulk-update", payload)
 }
+export const commentApi = {
+  getAllCommentForTask: (taskId) => api.get(`/comments/task/${taskId}`)
+};
 
 export const signup = (user) => API.post("/signup", user, { withCredentials: true });
 export const signin = (user) => API.post("/signin", user, { withCredentials: true });

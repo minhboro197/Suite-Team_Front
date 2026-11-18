@@ -4,7 +4,7 @@ import CreateProjectModal from "../components/CreateProjectModel";
 import { projectApi, teamApi } from "../services/api";
 import EditProjectModal from "../components/EditProjectModel";
 
-export default function ProjectSidePanel() {
+export default function ProjectSidePanel({ onSendData }) {
     // State for the sidebar visibility
     const [isOpen, setIsOpen] = useState(true);
     const [isEditOpen, setEditOpen] = useState(false);
@@ -23,6 +23,9 @@ export default function ProjectSidePanel() {
     const [currProject, setCurrProject] = useState(null);
     const [teams, setTeams] = useState([]);
 
+    const sendDataToParent = (theme) => {
+        onSendData(theme);
+    };
 
     const loadProject = async () => {
         try {
@@ -32,10 +35,16 @@ export default function ProjectSidePanel() {
                 setProjects(response.data);
                 const id = localStorage.getItem("activeProject");
                 if (id !== null) {
-                    return id;
+                    const matchedProject = response.data.find(
+                        (project) => String(project.id) == String(id)
+                    )
+                    if (matchedProject) {
+                        //localStorage.setItem("theme", matchedProject.theme);
+                        sendDataToParent(matchedProject.theme);
+                        return id;
+                    }
                 }
                 localStorage.setItem("activeProject", response.data[0].id);
-                localStorage.setItem("theme", response.data[0].theme);
                 return response.data[0].id;
             }
         } catch (error) {
@@ -56,9 +65,6 @@ export default function ProjectSidePanel() {
         }
     };
 
-    const openEditProject = () =>{
-        
-    }
 
     useEffect(() => {
         const initialize = async () => {
@@ -71,7 +77,7 @@ export default function ProjectSidePanel() {
         };
         initialize();
     }, []);
-    
+
     return (
         // The wrapper handles the width transition (w-64 when open, w-0 when closed)
         <div
@@ -94,20 +100,20 @@ export default function ProjectSidePanel() {
                     </button>
                 </div>
 
-                
+
 
                 <div className="flex-1 overflow-y-auto p-3 space-y-1">
                     {projects.map(project => (
-                        <div style={{ backgroundImage: `url(${'../bg/'+project.theme+'.jpg'})` }}
-                        onClick={() => setNewActiveProject(project.id, project.theme)}
-                        
-                        className={`bg-cover bg-center bg-no-repeat w-full p-2 rounded hover:bg-gray-500 cursor-pointer text-sm font-medium text-gray-700 flex justify-between  ${activeProject === project.id
+                        <div style={{ backgroundImage: `url(${'../bg/' + project.theme + '.jpg'})` }}
+                            onClick={() => setNewActiveProject(project.id, project.theme)}
+
+                            className={`bg-cover bg-center bg-no-repeat w-full p-2 rounded hover:bg-gray-500 cursor-pointer text-sm font-medium text-gray-700 flex justify-between  ${activeProject === project.id
                                 ? "bg-blue-100 border-l-20 border-l-blue-500"  // Active Style
                                 : "hover:bg-gray-50"                           // Inactive (default) Style
-                            }`}>
+                                }`}>
                             <span className="truncate pr-2 bg-white/80 px-2 py-1 rounded-md font-semibold">{project.name}</span>
-                            <span onClick={(e)=>{ e.preventDefault(); e.stopPropagation(); setCurrProject(project); setEditOpen(!isEditOpen);}}
-                            className="text-xs text-gray-500 bg-gray-300/90 px-2 py-0.5 rounded-full">...</span> 
+                            <span onClick={(e) => { e.preventDefault(); e.stopPropagation(); setCurrProject(project); setEditOpen(!isEditOpen); }}
+                                className="text-xs text-gray-500 bg-gray-300/90 px-2 py-0.5 rounded-full">...</span>
                         </div>
                     ))}
                 </div>

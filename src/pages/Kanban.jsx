@@ -96,7 +96,7 @@ export default function Kanban() {
 
     return (
         <div
-        className="h-screen w-full">
+            className="h-screen w-full">
             <div className=" z-0">
                 {/* 5. Pass state and handler as props to TeamChoice */}
                 <TeamChoice
@@ -160,8 +160,15 @@ const Board = ({ activeProject, activeTeam }) => {
     }, [team?.data, teamId, activeTeam]);
 
     // 7. Fetch Tasks (reacts automatically to both IDs)
-    const { data: task, isLoading: taskLoading } = useTask(activeProject, activeTeam);
-    const tasks = task?.data;
+    const { data: task, isLoading: taskLoading, refetch } = useTask(activeProject, activeTeam);
+    const [tasks, setTasks] = useState([]);
+
+    useEffect(() => {
+        if (task?.data) {
+            //console.log(task.data);
+            setTasks(task.data);
+        }
+    }, [task?.data]);
 
     const connect = () => {
         const stompHeaders = {
@@ -176,12 +183,13 @@ const Board = ({ activeProject, activeTeam }) => {
 
         client.onConnect = () => {
             setConnected(true);
-            // console.log(activeProject)
+            //console.log(activeProject)
             // console.log(activeTeam)
-            client.subscribe("/topic/team/" + activeTeam, (msg) => {
+            client.subscribe("/topic/" + activeProject + "/task", (msg) => {
                 //const payload = JSON.parse(msg.body);
-                //setMessages((prev) => [...prev,payload]); // new prev with new payload
+                //setTasks((prev) => [...prev,payload]); // new prev with new payload
                 //console.log(msg);
+                refetch();
             })
         }
         client.activate();
@@ -213,6 +221,7 @@ const Board = ({ activeProject, activeTeam }) => {
             cards={cards}
             setCard={setCard}
             stompClient={stompClient}
+            activeProject={activeProject}
         />
 
         <Column
@@ -222,6 +231,7 @@ const Board = ({ activeProject, activeTeam }) => {
             cards={cards}
             setCard={setCard}
             stompClient={stompClient}
+            activeProject={activeProject}
         />
 
         <Column
@@ -231,6 +241,7 @@ const Board = ({ activeProject, activeTeam }) => {
             cards={cards}
             setCard={setCard}
             stompClient={stompClient}
+            activeProject={activeProject}
         />
 
         <Column
@@ -240,11 +251,12 @@ const Board = ({ activeProject, activeTeam }) => {
             cards={cards}
             setCard={setCard}
             stompClient={stompClient}
+            activeProject={activeProject}
         />
     </div>
 }
 
-const Column = ({ title, headingColor, column, cards, setCard, stompClient }) => {
+const Column = ({ title, headingColor, column, cards, setCard, stompClient, activeProject }) => {
     const [sortByUrgency, setSortByUrgency] = useState(true);
 
     const [editingCard, setEditingCard] = useState(null);
@@ -259,7 +271,7 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient }) =>
     const handleCardEdit = (card) => {
         //console.log(card);
         setEditingCard(
-            {   
+            {
                 id: card.id,
                 assignedToEmail: card.assignedToEmail,
                 title: card.title,
@@ -290,10 +302,10 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient }) =>
         setActive(false);
 
         const cardId = Number(e.dataTransfer.getData("cardId"));
-        console.log(cardId)
+        //console.log(cardId)
         stompClient.publish({
             destination: "/app/task.StatusUpdate",
-            body: JSON.stringify({ task_id: cardId, task_status: column })
+            body: JSON.stringify({ project_id: activeProject ,task_id: cardId, task_status: column })
         })
 
         setCard((prevCards) =>
@@ -305,9 +317,9 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient }) =>
 
     const filteredCards = cards.filter((c) => c.taskStatus === column);
 
-    const sortedCards = sortByUrgency 
+    const sortedCards = sortByUrgency
         ? [...filteredCards].sort((a, b) => {
-            
+
             const timeA = new Date(a.endTime).getTime();
             const timeB = new Date(b.endTime).getTime();
 
@@ -317,33 +329,33 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient }) =>
             return distanceA - distanceB;
         })
         : filteredCards; // Else normal
-    
+
     // Group the filtered cards by assignedToEmail
     const groupedCards = sortedCards.reduce((acc, card) => {
         // Fallback to 'Unassigned' if there is no email
-        const email = card.assignedToEmail || 'Unassigned'; 
-        
+        const email = card.assignedToEmail || 'Unassigned';
+
         if (!acc[email]) {
             acc[email] = [];
         }
         acc[email].push(card);
-        
+
         return acc;
     }, {});
 
     return (
-        
+
         <div
-        className="w-100 m-1">
+            className="w-100 m-1">
             <label className="flex items-center gap-1 text-xs text-black cursor-pointer w-fit ">
-                    <input 
-                        type="checkbox" 
-                        checked={sortByUrgency}
-                        onChange={(e) => setSortByUrgency(e.target.checked)}
-                        className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 cursor-pointer"
-                    />
-                    Sort by deadline
-                </label>
+                <input
+                    type="checkbox"
+                    checked={sortByUrgency}
+                    onChange={(e) => setSortByUrgency(e.target.checked)}
+                    className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 cursor-pointer"
+                />
+                Sort by deadline
+            </label>
             {openCreateTask && (
                 <TaskForm data={defaultTaskData(column)} type={'create'} closeTaskForm={() => setOpenCreateTask(false)} />
             )}
@@ -351,7 +363,7 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient }) =>
                 <TaskForm data={editingCard} type={'edit'} closeTaskForm={() => setOpenEditTask(false)} />
             )}
             <div className={`mb-3 flex items-center justify-between p-3 rounded-lg shadow-sm ${headingColor}`}>
-                
+
                 <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider">
                         {title}
@@ -361,7 +373,7 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient }) =>
                     </span>
                 </div>
 
-                
+
                 <button
                     onClick={() => setOpenCreateTask(true)}
                     className="flex items-center justify-center w-7 h-7 rounded-md bg-purple-500 text-white hover:bg-purple-600 transition-colors focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-1"
@@ -370,13 +382,13 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient }) =>
                     +
                 </button>
             </div>
-            
-            
+
+
             <div onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleOnDrop}
                 className={`h-full w-full rounded transition-colors pt-2 pb-4 ${active ? "bg-neutral-800" : "bg-gray-400/90"}`}>
-                
+
                 {Object.entries(groupedCards).map(([email, cardsInGroup]) => (
                     <div key={email} className="mb-3">
                         {/* Group Header (Email Label) */}
@@ -385,19 +397,19 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient }) =>
                                 {email}
                             </span>
                         </div>
-                        
+
                         {/* Cards inside this group */}
                         {cardsInGroup.map((c) => (
-                            <Card 
-                                key={c.id} 
-                                {...c} 
-                                handleDragStart={handleDragStart} 
-                                handleCardEdit={handleCardEdit} 
+                            <Card
+                                key={c.id}
+                                {...c}
+                                handleDragStart={handleDragStart}
+                                handleCardEdit={handleCardEdit}
                             />
                         ))}
                     </div>
                 ))}
-                
+
             </div>
         </div>
     );

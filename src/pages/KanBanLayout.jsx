@@ -1,17 +1,24 @@
 
 import Kanban from "./Kanban";
-import ProjectSidePanel from "./ProjectsPage";
-
+import ProjectSidePanel from "./ProjectSidePanel";
+import { useState } from "react";
 export default function KanBanLayout({ children }) {
-    const theme = localStorage.getItem("theme");
+    const [theme, setTheme] = useState(null);
+
     const currtheme = theme == null ? 1 : theme;
+
+    // 1. Callback function that receives data from the child
+    const handleChildData = (dataFromChild) => {
+        setTheme(dataFromChild);
+    };
+
     return (
         <div className="min-h-screen bg-white flex flex-col">
 
             {/* Bottom Section: Sidebar + Main Content */}
             <div className="flex flex-1 overflow-hidden">
                 
-                <ProjectSidePanel />
+                <ProjectSidePanel onSendData={handleChildData} />
 
                 {/* Main Page Content */}
                 <main style={{ backgroundImage: `url(${'../bg/'+currtheme+'.jpg'})` }}

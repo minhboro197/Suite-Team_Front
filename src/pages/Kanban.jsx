@@ -1,12 +1,14 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import ChatBox from "./ChatBox";
-import { baseUrl, projectApi, taskApi, teamApi } from "../services/api";
+import { baseUrl, commentApi, projectApi, taskApi, teamApi } from "../services/api";
 import SockJS from "sockjs-client/dist/sockjs";
 import { Client } from "@stomp/stompjs"
 import FileUpload from "./FileUpload";
 import TaskForm from "../components/TaskForm";
 import { useProject, useTeam, useTask } from "../services/useQueryApi";
+import PromptForm from "../components/PromptForm";
+import PromptModal from "../components/PromptForm";
 
 const defaultTaskData = (task_status) => {
     return {
@@ -21,42 +23,40 @@ const defaultTaskData = (task_status) => {
 };
 
 const TeamChoice = ({ teams, activeTeam, teamLoading, onTeamChange }) => {
-
     const handleTeamChange = (e) => {
         const selectedId = Number(e.target.value);
         onTeamChange(selectedId); // Tell the parent component about the change
     };
 
     return (
-        <div className="bg-gray-500/60 rounded-lg w-fit p-2 m-2">
-            <div className="z-0">
-                <div className="flex items-center space-x-3">
-                    <span className="text-xs font-bold uppercase tracking-wider">
-                        Current Team:
-                    </span>
-                    <select
-                        name="teams"
-                        id="teams"
-                        value={activeTeam || ""}
-                        onChange={handleTeamChange}
-                        disabled={teamLoading}
-                        className="w-48 px-3 py-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors cursor-pointer shadow-sm disabled:opacity-50"
-                    >
-                        {teams?.map((t) => (
-                            <option key={t.teamId} value={t.teamId}>
-                                {`Team ${t.teamName}`}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+        <div className="flex items-center">
+            <div className="flex items-center space-x-3 bg-gray-500/60 rounded-lg w-fit p-2 m-2">
+                <span className="text-xs font-bold uppercase tracking-wider">
+                    Current Team:
+                </span>
+                <select
+                    name="teams"
+                    id="teams"
+                    value={activeTeam || ""}
+                    onChange={handleTeamChange}
+                    disabled={teamLoading}
+                    className="w-48 px-3 py-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors cursor-pointer shadow-sm disabled:opacity-50"
+                >
+                    {teams?.map((t) => (
+                        <option key={t.teamId} value={t.teamId}>
+                            {`Team ${t.teamName}`}
+                        </option>
+                    ))}
+                </select>
             </div>
         </div>
+
     );
 };
 
 export default function Kanban() {
     const [teams, setTeams] = useState([]);
-
+    const [openAiTask, setOpenAiTask] = useState(false);
     // 1. Project Initialization
     const { data: project, isLoading: projectLoading } = useProject();
     const projectId = project?.data?.[0]?.id;
@@ -79,6 +79,9 @@ export default function Kanban() {
         return savedTeam !== null ? Number(savedTeam) : undefined;
     });
 
+    // const getTaskCommentCount = async = () =>{
+    //     commentApi.getLastReadForAllTask()
+    // }
     useEffect(() => {
         if (!team?.data) return;
         const isValidTeam = team.data.some((t) => t.teamId === activeTeam);
@@ -99,13 +102,18 @@ export default function Kanban() {
             className="h-screen w-full">
             <div className=" z-0">
                 {/* 5. Pass state and handler as props to TeamChoice */}
-                <TeamChoice
-                    teams={team?.data}
-                    activeTeam={activeTeam}
-                    teamLoading={teamLoading}
-                    onTeamChange={handleTeamSelection}
-                />
-
+                <div className="flex">
+                    <TeamChoice
+                        teams={team?.data}
+                        activeTeam={activeTeam}
+                        teamLoading={teamLoading}
+                        onTeamChange={handleTeamSelection}
+                    />
+                    <div onClick={() => setOpenAiTask(true)} className="group inline-flex items-center gap-1.5 bg-blue-500/55 hover:bg-blue-500/95 text-red-300 dark:text-red-300 hover:text-blue-800 dark:hover:text-blue-200 border border-blue-500/30 hover:border-blue-500/60 rounded-full px-3 py-2 m-2 text-xs font-medium tracking-wide shadow-sm hover:shadow-md hover:shadow-blue-500/15 backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer select-none">
+                        ✦ Ai Task
+                    </div>
+                </div>
+                <PromptModal isOpen={openAiTask} onClose={() => setOpenAiTask(false)} emails={["minhvu1@gmail.com","minhvu2@gmail.com","minhvu3@gmail.com"]}></PromptModal>
                 {/* 5. Pass the IDs down so the Board can fetch the right tasks */}
                 <Board activeProject={activeProject} activeTeam={activeTeam} />
                 <ChatBox />
@@ -170,31 +178,31 @@ const Board = ({ activeProject, activeTeam }) => {
         }
     }, [task?.data]);
 
-    const connect = () => {
-        const stompHeaders = {
-            'Authorization': `Bearer ${localStorage.getItem('atk')}`,
-        };
-        const socket = new SockJS(baseUrl + '/ws');
+    useEffect(() => {
+        if (!activeProject) return;
+
         const client = new Client({
-            webSocketFactory: () => socket,
+            webSocketFactory: () => new SockJS(baseUrl + '/ws'),
             reconnectDelay: 5000,
-            connectHeaders: stompHeaders,
+            connectHeaders: {
+                Authorization: `Bearer ${localStorage.getItem('atk')}`,
+            },
+            onConnect: () => {
+                setConnected(true);
+                client.subscribe(`/topic/${activeProject}/task`, () => {
+                    refetch();
+                });
+            },
+            onWebSocketClose: () => setConnected(false),
         });
 
-        client.onConnect = () => {
-            setConnected(true);
-            //console.log(activeProject)
-            // console.log(activeTeam)
-            client.subscribe("/topic/" + activeProject + "/task", (msg) => {
-                //const payload = JSON.parse(msg.body);
-                //setTasks((prev) => [...prev,payload]); // new prev with new payload
-                //console.log(msg);
-                refetch();
-            })
-        }
         client.activate();
         setStompClient(client);
-    }
+
+        return () => {
+            client.deactivate(); // closes the socket and removes the subscription
+        };
+    }, [activeProject]);
 
     useEffect(() => {
         const initialize = async () => {
@@ -204,7 +212,7 @@ const Board = ({ activeProject, activeTeam }) => {
                     //console.log(tasks)
                 }
 
-                connect();
+                //connect();
             } catch (error) {
                 console.error("Initialization error:", error);
             }
@@ -222,6 +230,7 @@ const Board = ({ activeProject, activeTeam }) => {
             setCard={setCard}
             stompClient={stompClient}
             activeProject={activeProject}
+            refetch={refetch}
         />
 
         <Column
@@ -232,6 +241,7 @@ const Board = ({ activeProject, activeTeam }) => {
             setCard={setCard}
             stompClient={stompClient}
             activeProject={activeProject}
+            refetch={refetch}
         />
 
         <Column
@@ -242,6 +252,7 @@ const Board = ({ activeProject, activeTeam }) => {
             setCard={setCard}
             stompClient={stompClient}
             activeProject={activeProject}
+            refetch={refetch}
         />
 
         <Column
@@ -252,11 +263,12 @@ const Board = ({ activeProject, activeTeam }) => {
             setCard={setCard}
             stompClient={stompClient}
             activeProject={activeProject}
+            refetch={refetch}
         />
     </div>
 }
 
-const Column = ({ title, headingColor, column, cards, setCard, stompClient, activeProject }) => {
+const Column = ({ title, headingColor, column, cards, setCard, stompClient, activeProject, refetch }) => {
     const [sortByUrgency, setSortByUrgency] = useState(true);
 
     const [editingCard, setEditingCard] = useState(null);
@@ -305,7 +317,7 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient, acti
         //console.log(cardId)
         stompClient.publish({
             destination: "/app/task.StatusUpdate",
-            body: JSON.stringify({ project_id: activeProject ,task_id: cardId, task_status: column })
+            body: JSON.stringify({ project_id: activeProject, task_id: cardId, task_status: column })
         })
 
         setCard((prevCards) =>
@@ -357,10 +369,10 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient, acti
                 Sort by deadline
             </label>
             {openCreateTask && (
-                <TaskForm data={defaultTaskData(column)} type={'create'} closeTaskForm={() => setOpenCreateTask(false)} />
+                <TaskForm data={defaultTaskData(column)} type={'create'} closeTaskForm={() => { setOpenCreateTask(false); refetch() }} />
             )}
             {openEditTask && (
-                <TaskForm data={editingCard} type={'edit'} closeTaskForm={() => setOpenEditTask(false)} />
+                <TaskForm stompClient={stompClient} data={editingCard} type={'edit'} closeTaskForm={() => { setOpenEditTask(false); refetch() }} />
             )}
             <div className={`mb-3 flex items-center justify-between p-3 rounded-lg shadow-sm ${headingColor}`}>
 
@@ -415,12 +427,24 @@ const Column = ({ title, headingColor, column, cards, setCard, stompClient, acti
     );
 };
 
-const Card = ({ title, id, taskStatus, assignedToEmail, description, taskPriority, startTime, endTime, handleDragStart, handleCardEdit }) => {
+const Card = ({ title, id, taskStatus, assignedToEmail, description, taskPriority, unreadCount, startTime, endTime, handleDragStart, handleCardEdit }) => {
     return <>
         <div draggable="true"
             onClick={() => handleCardEdit({ title, id, taskStatus, assignedToEmail, description, taskPriority, startTime, endTime })}
             onDragStart={(e) => handleDragStart(e, { id, title, taskStatus })}
-            className="cursor-grab active:cursor-grabbing bg-neutral-100 m-2 p-2 rounded">
+            className="relative cursor-grab active:cursor-grabbing bg-neutral-100 m-2 p-2 rounded">
+            {unreadCount > 0 && (
+                <span
+                    key={unreadCount}
+                    className="absolute -top-2 -right-2 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-bold text-white shadow-sm animate-[bounce_0.5s_ease-in-out_1]"
+                >
+                    {/* One-shot ripple ring on change */}
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-[ping_0.6s_ease-out_1]" />
+                    <span className="relative">
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                </span>
+            )}
             <p className="text-sm">{title}</p>
         </div>
     </>

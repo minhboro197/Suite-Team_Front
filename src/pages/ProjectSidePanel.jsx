@@ -104,7 +104,7 @@ export default function ProjectSidePanel({ onSendData }) {
 
                 <div className="flex-1 overflow-y-auto p-3 space-y-1">
                     {projects.map(project => (
-                        <div style={{ backgroundImage: `url(${'../bg/' + project.theme + '.jpg'})` }}
+                        <div key={project.id} style={{ backgroundImage: `url(${'../bg/' + project.theme + '.jpg'})` }}
                             onClick={() => setNewActiveProject(project.id, project.theme)}
 
                             className={`bg-cover bg-center bg-no-repeat w-full p-2 rounded hover:bg-gray-500 cursor-pointer text-sm font-medium text-gray-700 flex justify-between  ${activeProject === project.id
@@ -119,19 +119,19 @@ export default function ProjectSidePanel({ onSendData }) {
                 </div>
             </div>
 
-            {/* The Floating Toggle Button */}
+            
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className={`absolute top-6 z-10 flex items-center justify-center w-6 h-6 bg-white border border-gray-200 rounded-full shadow-sm text-gray-500 hover:text-blue-600 hover:bg-gray-50 transition-all duration-300 focus:outline-none ${isOpen ? "-right-3" : "-right-3 translate-x-full"
-                    }`}
+                //</div>className={`absolute top-6 z-10 flex items-center justify-center w-6 h-6 bg-white border border-gray-200 rounded-full shadow-sm text-gray-500 hover:text-blue-600 hover:bg-gray-50 transition-all duration-300 focus:outline-none ${isOpen ? "-right-3" : "-right-3 translate-x-full"
+                    //}`}
             >
-                {/* SVG changes direction based on isOpen state */}
+                {/* SVG changes direction based on isOpen state
                 <svg
                     className={`w-4 h-4 transition-transform duration-300 ${isOpen ? "rotate-180" : "rotate-0"}`}
                     fill="none" stroke="currentColor" viewBox="0 0 24 24"
                 >
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
-                </svg>
+                </svg> */}
             </button>
 
             {/* Hidden Modal Component */}

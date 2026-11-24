@@ -39,7 +39,15 @@ export const api = {
 
 export const chatApi = {
   getOldMessages: (teamId) => api.get("/chat", { params: { teamId: teamId }, withCredentials: true }),
-  getFiles: (request) => api.post("/chat/getallfrombucket", request)
+  getFiles: (request) => api.post("/chat/getallfrombucket", request),
+
+  getUnreadChatCount : (teamIds) => api.get("/read/unread-counts",{
+    params: {
+      teamIds: Array.isArray(teamIds) ? teamIds.join(",") : teamIds,
+    },
+  }),
+  markAsRead: (teamId) => api.put("/read/mark", null, { params: { teamId } })
+
 }
 
 export const userApi = {
@@ -70,7 +78,16 @@ export const projectApi = {
   bulkUpdateProject: (payload) => api.put("/projects/bulk-update", payload)
 }
 export const commentApi = {
-  getAllCommentForTask: (taskId) => api.get(`/comments/task/${taskId}`)
+  addComment : (payload) => api.post("/comments/task", payload),
+
+  getAllCommentForTask: (taskId) => api.get(`/comments/task/${taskId}`),
+
+  getLastReadForAllTask: (taskIds) => api.get("/comment-read/unread-counts", {
+    params: {
+      taskIds: Array.isArray(taskIds) ? taskIds.join(",") : taskIds,
+    },
+  }),
+  markAsRead: (taskId) => api.put("/comment-read/mark", null, { params: { taskId } })
 };
 
 export const signup = (user) => API.post("/signup", user, { withCredentials: true });

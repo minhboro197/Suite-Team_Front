@@ -21,7 +21,7 @@ export default function ChatBox() {
     const [stompClient, setStompClient] = useState(null);
     const [connected, setConnected] = useState(false);
 
-    const [teams, setTeams] = useState([]);
+    const [teams, setTeams] = useState(null);
 
     const [messageInput, setMessageInput] = useState("");
     const [fileNameLinkInput, setFileNameLinkInput] = useState("");
@@ -59,6 +59,7 @@ export default function ChatBox() {
         try {
             const response = await teamApi.getAllTeam(activeProject);
             //console.log(response.data);
+            getUnread(response.data);
             setTeams(response.data);
             if (activeChat !== null) {
                 const foundChat = response.data.find(chat => chat.teamId === activeChat);
@@ -120,43 +121,75 @@ export default function ChatBox() {
             }));
         }
     }
-    useEffect(() => {
-        localStorage.setItem("activeChat", activeChat);
-        fetchMessages(activeChat);
-    }, [activeChat]);
+    // useEffect(() => {
+    //     localStorage.setItem("activeChat", activeChat);
+    //     fetchMessages(activeChat);
+    // }, [activeChat]);
+
+    // useEffect(() => {
+    //     //console.log(oldMessages);
+    // }, [oldMessages]);
+
+    // useEffect(() => {   // fetch team before connect
+    //     //connect();
+    // }, [teams]);
+
+    // const connect = () => {
+    //     const stompHeaders = {
+    //         'Authorization': `Bearer ${localStorage.getItem('atk')}`,
+    //     };
+    //     const socket = new SockJS(baseUrl + '/ws');
+    //     const client = new Client({
+    //         webSocketFactory: () => socket,
+    //         reconnectDelay: 5000,
+    //         connectHeaders: stompHeaders,
+    //     });
+
+    //     client.onConnect = () => {
+    //         setConnected(true);
+    //         teams.forEach(team => {
+    //             client.subscribe(`/topic/team/${String(team.teamId)}`, (msg) => {
+    //                 const payload = JSON.parse(msg.body);
+    //                 //setOldMessages((prev) => [...prev,payload]); // new prev with new payload
+    //                 onMessage(team.teamId, payload);
+    //             })
+    //         })
+    //     }
+    //     client.activate();
+    //     setStompClient(client);
+    // }
 
     useEffect(() => {
-        //console.log(oldMessages);
-    }, [oldMessages]);
+        if (!activeProject) return;
+        if(!teams) return;
 
-    useEffect(() => {   // fetch team before connect
-        connect();
-    }, [teams]);
-
-    const connect = () => {
-        const stompHeaders = {
-            'Authorization': `Bearer ${localStorage.getItem('atk')}`,
-        };
-        const socket = new SockJS(baseUrl + '/ws');
         const client = new Client({
-            webSocketFactory: () => socket,
+            webSocketFactory: () => new SockJS(baseUrl + '/ws'),
             reconnectDelay: 5000,
-            connectHeaders: stompHeaders,
+            connectHeaders: {
+                Authorization: `Bearer ${localStorage.getItem('atk')}`,
+            },
+            onConnect: () => {
+                setConnected(true);
+                teams.forEach(team => {
+                    client.subscribe(`/topic/team/${String(team.teamId)}`, (msg) => {
+                        const payload = JSON.parse(msg.body);
+                        //setOldMessages((prev) => [...prev,payload]); // new prev with new payload
+                        //console.log(payload);
+                        onMessage(team.teamId, payload);
+                    })
+                })
+            },
+            onWebSocketClose: () => setConnected(false),
         });
 
-        client.onConnect = () => {
-            setConnected(true);
-            teams.forEach(team => {
-                client.subscribe(`/topic/team/${String(team.teamId)}`, (msg) => {
-                    const payload = JSON.parse(msg.body);
-                    //setOldMessages((prev) => [...prev,payload]); // new prev with new payload
-                    onMessage(team.teamId, payload);
-                })
-            })
-        }
         client.activate();
         setStompClient(client);
-    }
+
+        return () => {
+            client.deactivate(); // closes the socket and removes the subscription
+        };
+    }, [teams]);
 
     const emailFetch = async () => {
         try {
@@ -167,6 +200,25 @@ export default function ChatBox() {
         }
     }
 
+    const getUnread = async (teams) => {
+        try {
+            const teamIds = teams.map(team => team.teamId);
+            const response = await chatApi.getUnreadChatCount(teamIds);
+            setUnreadCounts(response.data);
+            //console.log(response.data);
+        } catch (error) {
+            console.error("Failed to fetch unread", error);
+        }
+    }
+    const markAsRead = async (teamId) => {
+        try {
+            const response = await chatApi.markAsRead(teamId);
+            console.log(response.data);
+        } catch (error) {
+            console.error("Failed to fetch unread", error);
+        }
+    }
+
     useEffect(() => {
         messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [oldMessages]);
@@ -174,13 +226,13 @@ export default function ChatBox() {
     useEffect(() => {
 
         // run once
-
         emailFetch();
 
         fetchTeams();
-        //connect();
 
-        //fetchMessages();
+        //getUnread();
+
+        //markAsRead(53);
 
         setShouldScroll(true);
     }, []);
@@ -211,16 +263,16 @@ export default function ChatBox() {
             {!isChatMinimized && <div className="flex fixed bottom-5 right-8 z-10 border rounded-lg bg-white/20 backdrop-blur">
                 <div className="w-50 border-r">
                     <div className="flex p-4 items-center bg-blue-500 h-10 rounded-tl-lg">Chat Message</div>
-                    {teams.map((team) => {
+                    {teams?.map((team) => {
                         const unread = unreadCounts[team.teamId] || 0;
 
                         return (
                             <div
                                 key={team.teamId}
-                                onClick={() => setActiveChat(team.teamId)}
+                                onClick={() => { setActiveChat(team.teamId) }}
                                 className={`flex justify-between p-4 items-center border-b cursor-pointer ${String(activeChat) === String(team.teamId)
-                                        ? "bg-blue-100 border-l-4 border-l-blue-500" // Active Style
-                                        : "hover:bg-gray-50"                         // Inactive (default) Style
+                                    ? "bg-blue-100 border-l-4 border-l-blue-500" // Active Style
+                                    : "hover:bg-gray-50"                         // Inactive (default) Style
                                     }`}
                             >
                                 <span>{team.teamName}</span>

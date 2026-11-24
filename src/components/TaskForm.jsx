@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { taskApi, teamApi } from '../services/api';
+import { commentApi, taskApi, teamApi } from '../services/api';
 import CommentModel from './CommentModel';
 
-const TaskForm = ({ data, type, closeTaskForm }) => {
+const TaskForm = ({ stompClient,data, type, closeTaskForm }) => {
   // 1. Initial State
   const [formData, setFormData] = useState({
     project_id: localStorage.getItem("activeProject"),
@@ -24,9 +24,17 @@ const TaskForm = ({ data, type, closeTaskForm }) => {
     setTeamMember(response.data);
     //console.log(response.data)
   }
+  const markAsRead = async (taskId) =>{
+    await commentApi.markAsRead(taskId);
+  }
+
   useEffect(() => {
     //console.log(data);
     //console.log(type);
+    if (type === 'edit') {
+      markAsRead(formData.taskId);
+    }
+    
     getTeamMember();
   }, [])
 
@@ -203,8 +211,9 @@ const TaskForm = ({ data, type, closeTaskForm }) => {
             />
           </div>
         </div>
-
-      <CommentModel taskId={data.id?.toString()}></CommentModel>
+      {type == 'edit' && (
+          <CommentModel stompClient={stompClient} taskId={data.id?.toString()} projectId={formData.project_id}></CommentModel>
+      )}
 
         <button
           type="submit"

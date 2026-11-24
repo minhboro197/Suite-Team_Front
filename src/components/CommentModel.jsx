@@ -1,25 +1,48 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { commentApi } from "../services/api";
 
-export default function CommentModel({ taskId }) {
+export default function CommentModel({stompClient, taskId, projectId }) {
 
     const [comments, setComments] = useState([]);
     const [newComment, setNewComment] = useState("");
+    const commentEndRef = useRef(null);
 
+    const addComment = async (payload) => {
+        try {
+            console.log(projectId)
+            await commentApi.addComment(payload);
+            stompClient.publish({
+                destination: "/app/task.NewComment",
+                body: JSON.stringify({ project_id: projectId, task_id: taskId })
+            })
+        } catch (err) {
+            console.log(err);
+        }
+    }
     const handleAddComment = () => {
         const trimmed = newComment.trim();
         if (!trimmed) return;
-
+        const tempId = Date.now();
         setComments((prev) => [
             ...prev,
             {
-                id: Date.now(),
-                name: localStorage.getItem("email") || "User",
-                text: trimmed,
+                id: tempId,
+                userEmail: localStorage.getItem("email") || "User",
+                content: trimmed,
             },
         ]);
+        const payload = {
+            taskId: taskId,
+            content: trimmed
+        }
+        addComment(payload);
         setNewComment("");
     };
+
+    useEffect(() => {
+        commentEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [comments])
+
     const getComment = async () => {
         const response = await commentApi.getAllCommentForTask(taskId);
         //console.log(response.data);
@@ -28,8 +51,10 @@ export default function CommentModel({ taskId }) {
     useEffect(() => {
         //console.log(taskId);
         getComment();
-        console.log(comments)
+        //console.log(comments)
     }, [])
+
+
 
     return (
         <>
@@ -55,6 +80,7 @@ export default function CommentModel({ taskId }) {
                             </div>
                         ))
                     )}
+                    <div ref={commentEndRef}></div>
                 </div>
 
                 {/* Enter Comment Box */}

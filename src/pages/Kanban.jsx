@@ -54,7 +54,7 @@ const TeamChoice = ({ teams, activeTeam, teamLoading, onTeamChange }) => {
     );
 };
 
-export default function Kanban() {
+export default function Kanban({taskData}) {
     const [teams, setTeams] = useState([]);
     const [openAiTask, setOpenAiTask] = useState(false);
     // 1. Project Initialization
@@ -96,6 +96,9 @@ export default function Kanban() {
         setActiveTeam(newTeamId);
         localStorage.setItem("activeTeam", newTeamId.toString());
     };
+    // const handleChildTaskData = (data) => {
+    //     console.log(data);
+    // }
 
     return (
         <div
@@ -113,16 +116,16 @@ export default function Kanban() {
                         ✦ Ai Task
                     </div>
                 </div>
-                <PromptModal isOpen={openAiTask} onClose={() => setOpenAiTask(false)} emails={["minhvu1@gmail.com","minhvu2@gmail.com","minhvu3@gmail.com"]}></PromptModal>
+                <PromptModal isOpen={openAiTask} onClose={() => setOpenAiTask(false)} projectId ={activeProject} teamId ={activeTeam}></PromptModal>
                 {/* 5. Pass the IDs down so the Board can fetch the right tasks */}
-                <Board activeProject={activeProject} activeTeam={activeTeam} />
+                <Board activeProject={activeProject} activeTeam={activeTeam} taskData={taskData}/>
                 <ChatBox />
             </div>
         </div>
     );
 };
 
-const Board = ({ activeProject, activeTeam }) => {
+const Board = ({ activeProject, activeTeam, taskData }) => {
     const [cards, setCard] = useState([]);
     const [stompClient, setStompClient] = useState(null);
     const [connected, setConnected] = useState(false);
@@ -175,6 +178,7 @@ const Board = ({ activeProject, activeTeam }) => {
         if (task?.data) {
             //console.log(task.data);
             setTasks(task.data);
+            taskData(task.data);
         }
     }, [task?.data]);
 

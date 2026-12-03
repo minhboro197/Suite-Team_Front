@@ -5,31 +5,20 @@ export default function PromptModal({
     isOpen,
     onClose,
     onSuccess,
+    projectId,
+    teamId
 }) {
     if (!isOpen) return null;
 
     const [activeTab, setActiveTab] = useState('prompt');
-    const [result, setResult] = useState(true);
+    const [result, setResult] = useState(false);
     const [prompt, setPrompt] = useState('');
     const [names, setNames] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState(null);
     const [emails, setEmails] = useState(null);
 
-    const [taskList, setTaskList] = useState([
-        {
-            assignedTo: 'minhvu1@gmail.com',
-            title: 'Multi-language Support',
-            description: 'Help with implementing multi-language support.',
-            taskPriority: 'MEDIUM',
-        },
-        {
-            assignedTo: 'minhvu1@gmail.com',
-            title: 'Firebase Database and APIs Setup',
-            description: 'Set up Firebase database and APIs.',
-            taskPriority: 'MEDIUM',
-        },
-    ]);
+    const [taskList, setTaskList] = useState(null);
 
     const PRIORITY_STYLES = {
         LOW: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20',
@@ -59,16 +48,25 @@ export default function PromptModal({
             )
         );
     };
-    const handleSaveTask = () => {
-        console.log(taskList);
+    const handleSaveTask = async (projectId, teamId) => {
+
+        const updatedTasks = taskList?.map((task) => ({
+            ...task,
+            project_id: projectId,
+            team_id: teamId,
+        }));
+
+        // 2. Sync React state for the UI
+        setTaskList(updatedTasks);
+
         setError(null);
         try {
-            taskList.forEach((task, idx) => {
+            updatedTasks?.forEach((task, idx) => {
 
                 const missingFields = [];
                 if (!task.title?.trim()) missingFields.push('title');
                 if (!task.description?.trim()) missingFields.push('description');
-                if (!task.assignedTo) missingFields.push('assignedTo');
+                if (!task.assigned_to) missingFields.push('assigned_to');
 
                 if (missingFields.length > 0) {
                     throw new Error(
@@ -76,7 +74,13 @@ export default function PromptModal({
                     );
                 }
             });
-
+            const response = await taskApi.pushBulkTask(updatedTasks);
+            console.log(response.status);
+            if(response.status == 201){
+                window.location.reload();
+            }
+            //console.log(updatedTasks);
+            //console.log(response.data);
             //onSuccess?.(taskList);
             //onClose?.();
         } catch (err) {
@@ -98,15 +102,19 @@ export default function PromptModal({
             .map((email) => ({ [names[email].trim()]: email }));
 
         try {
-            const response = await taskApi.aiTask({
+            const response = await taskApi.genTasks({
                 prompt: trimmed,
                 userMeta,
             });
+
+            //console.log(response.data);
             setPrompt('');
             setNames({});
-            setResult(data);
-            onSuccess?.(response?.data ?? response);
-            onClose?.();
+            setResult(true);
+            setTaskList(response.data);
+            setActiveTab("result")
+            //onSuccess?.(response?.data ?? response);
+            //onClose?.();
         } catch (err) {
             const message =
                 err.response?.data?.message ||
@@ -161,13 +169,15 @@ export default function PromptModal({
                     <>
                         {/* Header */}
                         <div className="mb-3 flex items-center justify-between">
+                            
                             <h2
                                 id="prompt-modal-title"
                                 className="text-base font-semibold text-slate-900"
                             >
                                 Generate AI Tasks
+                                <small> ⓘ This function is rate limited</small>
                             </h2>
-
+                            
                             <button
                                 type="button"
                                 onClick={onClose}
@@ -183,7 +193,7 @@ export default function PromptModal({
                                 </svg>
                             </button>
                         </div>
-
+                        
                         {/* Prompt / Result Switch Button */}
                         <div className="mb-4 inline-flex rounded-lg bg-slate-100 p-1">
                             <button
@@ -299,7 +309,7 @@ export default function PromptModal({
                                     <div className="max-h-80 space-y-2.5 overflow-y-auto pr-1 text-left">
                                         {taskList.map((item, idx) => {
                                             const assigneeOptions = Array.from(
-                                                new Set([...(emails ?? []), item.assignedTo].filter(Boolean))
+                                                new Set([...(emails ?? []), item.assigned_to].filter(Boolean))
                                             );
 
                                             return (
@@ -320,11 +330,11 @@ export default function PromptModal({
 
                                                         {assigneeOptions.length > 0 ? (
                                                             <select
-                                                                value={item.assignedTo ?? ''}
+                                                                value={item.assigned_to ?? ''}
                                                                 onChange={(e) =>
                                                                     handleTaskChange(
                                                                         idx,
-                                                                        'assignedTo',
+                                                                        'assigned_to',
                                                                         e.target.value || null
                                                                     )
                                                                 }
@@ -436,11 +446,11 @@ export default function PromptModal({
                                         className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                                     >
                                         Edit Prompt
-                                    </button>
+                                    </button>   
 
                                     <button
                                         type="button"
-                                        onClick={handleSaveTask}
+                                        onClick={() => { handleSaveTask(projectId, teamId) }}
                                         className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
                                     >
                                         Done

@@ -3,8 +3,9 @@ import CreateProjectModal from "../components/CreateProjectModel";
 
 import { projectApi, teamApi } from "../services/api";
 import EditProjectModal from "../components/EditProjectModel";
-
-export default function ProjectSidePanel({ onSendData }) {
+import TaskStatusChart from "../components/TaskStatusChart";
+import DueSoonList from "../components/DueSoonList";
+export default function ProjectSidePanel({ onSendData, taskData }) {
     // State for the sidebar visibility
     const [isOpen, setIsOpen] = useState(true);
     const [isEditOpen, setEditOpen] = useState(false);
@@ -77,6 +78,11 @@ export default function ProjectSidePanel({ onSendData }) {
         };
         initialize();
     }, []);
+    useEffect(() => {
+        if (taskData) {
+            //console.log(taskData);
+        }
+    }, [taskData])
 
     return (
         // The wrapper handles the width transition (w-64 when open, w-0 when closed)
@@ -117,13 +123,24 @@ export default function ProjectSidePanel({ onSendData }) {
                         </div>
                     ))}
                 </div>
+
+                <div className="shrink-0 max-h-[50%] overflow-y-auto border-t border-gray-200 p-3 space-y-3">
+                    {taskData ? (
+                        <>
+                            <TaskStatusChart tasks={taskData} />
+                            <DueSoonList tasks={taskData} days={3} />
+                        </>
+                    ) : (
+                        <p>No task data loaded yet.</p>
+                    )}
+                </div>
             </div>
 
-            
+
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                //</div>className={`absolute top-6 z-10 flex items-center justify-center w-6 h-6 bg-white border border-gray-200 rounded-full shadow-sm text-gray-500 hover:text-blue-600 hover:bg-gray-50 transition-all duration-300 focus:outline-none ${isOpen ? "-right-3" : "-right-3 translate-x-full"
-                    //}`}
+            //</div>className={`absolute top-6 z-10 flex items-center justify-center w-6 h-6 bg-white border border-gray-200 rounded-full shadow-sm text-gray-500 hover:text-blue-600 hover:bg-gray-50 transition-all duration-300 focus:outline-none ${isOpen ? "-right-3" : "-right-3 translate-x-full"
+            //}`}
             >
                 {/* SVG changes direction based on isOpen state
                 <svg

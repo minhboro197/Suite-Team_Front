@@ -23,6 +23,7 @@ export default function EditProjectModal({ mode, isOpen, onClose, project, team 
     // Populate state when modal opens with existing data
     useEffect(() => {
         if (isOpen) {
+            console.log(project);
             if (project) {
                 setProjectName(project.name || "");
                 setProjectDescription(project.description || "");
@@ -56,10 +57,10 @@ export default function EditProjectModal({ mode, isOpen, onClose, project, team 
                         let membersData = [];
 
                         try {
-                            // Call your API here
+                            
                             const response = await teamApi.getAllMemberForTeam(targetTeamId);
-                            console.log(response.data);
-                            // Adjust this depending on your API response structure (e.g., response.data)
+                            //console.log(response.data);
+                            
                             membersData = response.data || [];
                         } catch (error) {
                             console.error(`Failed to fetch members for team ${targetTeamId}`, error);
@@ -150,11 +151,12 @@ export default function EditProjectModal({ mode, isOpen, onClose, project, team 
                 }))
             }))
         };
-        console.log(payload);
+        //console.log(payload);
         projectApi.bulkUpdateProject(payload);
         setProjectName("");
         setTeams([{ id: `temp_${Date.now()}`, name: "", members: [] }]);
         onClose();
+        window.location.reload();
     };
 
     return (
@@ -187,7 +189,7 @@ export default function EditProjectModal({ mode, isOpen, onClose, project, team 
                         <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
                         <textarea value={projectDescription} onChange={(e) => setProjectDescription(e.target.value)} class="h-35 w-full p-4 border rounded" placeholder="Enter your message here..."></textarea>
                     </div>
-
+                    <small>ⓘ Don't forget adding yourself to the team</small>
                     {/* Teams Section */}
                     <div className="space-y-4">
                         <div className="flex justify-between items-center">
@@ -261,7 +263,7 @@ export default function EditProjectModal({ mode, isOpen, onClose, project, team 
                     {/* Form Actions */}
                     <div className="flex justify-end gap-3 pt-4 border-t">
                         <button type="button" onClick={onClose} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
-                        <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Create Project</button>
+                        <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Edit Project</button>
                     </div>
                 </form>
             </div>

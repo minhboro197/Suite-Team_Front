@@ -53,7 +53,7 @@ const TeamChoice = ({ teams, activeTeam, teamLoading, onTeamChange }) => {
   );
 };
 
-export default function GanttChart() {
+export default function GanttChart({ taskData }) {
   const [taskInfor, setTaskInfor] = useState(false);
   const [showTaskEdit, setShowTaskEdit] = useState(false);
 
@@ -126,43 +126,50 @@ export default function GanttChart() {
     }
   };
 
+  useEffect(() => {
+    if (task?.data) {
+
+      taskData(task.data);
+    }
+  }, [task?.data]);
+
   // 1. Define your strict color map
-const PRIORITY_COLORS = {
-  "HIGH": { color: "#d93025", dark: "#a50e0e", light: "#fce8e6" },
-  "MEDIUM": { color: "#f2a900", dark: "#b37d00", light: "#fdf3d9" },
-  "LOW": { color: "#1a73e8", dark: "#0d47a1", light: "#e8f0fe" }
-};
+  const PRIORITY_COLORS = {
+    "HIGH": { color: "#d93025", dark: "#a50e0e", light: "#fce8e6" },
+    "MEDIUM": { color: "#f2a900", dark: "#b37d00", light: "#fdf3d9" },
+    "LOW": { color: "#1a73e8", dark: "#0d47a1", light: "#e8f0fe" }
+  };
 
-// 2. Find the absolute earliest start date for EACH priority group
-const priorityEarliestDates = {};
+  // 2. Find the absolute earliest start date for EACH priority group
+  const priorityEarliestDates = {};
 
-tasks?.forEach(task => {
-  const priority = task.taskPriority;
-  const taskTime = new Date(task.startTime).getTime();
-  
-  // If we haven't seen this priority yet, OR this task starts earlier than the one we recorded, update it
-  if (!priorityEarliestDates[priority] || taskTime < priorityEarliestDates[priority]) {
-    priorityEarliestDates[priority] = taskTime;
-  }
-});
+  tasks?.forEach(task => {
+    const priority = task.taskPriority;
+    const taskTime = new Date(task.startTime).getTime();
 
-// 3. Sort the unique priorities based on their earliest dates (this exactly matches Google's read order)
-const orderedPriorities = Object.keys(priorityEarliestDates).sort((a, b) => {
-  return priorityEarliestDates[a] - priorityEarliestDates[b];
-});
+    // If we haven't seen this priority yet, OR this task starts earlier than the one we recorded, update it
+    if (!priorityEarliestDates[priority] || taskTime < priorityEarliestDates[priority]) {
+      priorityEarliestDates[priority] = taskTime;
+    }
+  });
 
-// 4. Build the dynamic palette
-const dynamicPalette = orderedPriorities.map(priority => 
-  PRIORITY_COLORS[priority] || { color: "#808080", dark: "#4d4d4d", light: "#e6e6e6" } // gray fallback
-);
+  // 3. Sort the unique priorities based on their earliest dates (this exactly matches Google's read order)
+  const orderedPriorities = Object.keys(priorityEarliestDates).sort((a, b) => {
+    return priorityEarliestDates[a] - priorityEarliestDates[b];
+  });
 
-// 5. Pass to options
-const options = {
-  tooltip: { trigger: "none" },
-  gantt: {
-    palette: dynamicPalette
-  }
-};
+  // 4. Build the dynamic palette
+  const dynamicPalette = orderedPriorities.map(priority =>
+    PRIORITY_COLORS[priority] || { color: "#808080", dark: "#4d4d4d", light: "#e6e6e6" } // gray fallback
+  );
+
+  // 5. Pass to options
+  const options = {
+    tooltip: { trigger: "none" },
+    gantt: {
+      palette: dynamicPalette
+    }
+  };
 
 
   useEffect(() => {
@@ -180,16 +187,12 @@ const options = {
     localStorage.setItem("activeTeam", newTeamId.toString());
   };
 
-  // const options = {
-  //   tooltip: { trigger: "none" },
-  //   gantt: {
-  //     palette: [
-  //       { color: "#d93025", dark: "#a50e0e", light: "#fce8e6" },
-  //       { color: "#f2a900", dark: "#b37d00", light: "#fdf3d9" },
-  //       { color: "#1a73e8", dark: "#0d47a1", light: "#e8f0fe" },
-  //     ]
-  //   }
-  // };
+  const TRACK_HEIGHT = 40;   // height of each task row
+  const HEADER_HEIGHT = 80;  // time axis at the bottom
+
+  const rowCount = Math.max(chartData.length - 1, 1);
+  const chartHeight = rowCount * TRACK_HEIGHT + HEADER_HEIGHT;
+
 
   return (
     <>
@@ -215,7 +218,7 @@ const options = {
             <Chart className="min-w-[1400px] h-full w-full"
               chartType="Gantt"
               width="100%"
-              height="400px"
+              height={`${chartHeight}px`}
               options={options}
               data={chartData}
               chartEvents={[

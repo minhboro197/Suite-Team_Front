@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { projectApi } from "../services/api";
 
-export default function CreateProjectModal({ isOpen, onClose}) {
+export default function CreateProjectModal({ isOpen, onClose }) {
     const [projectName, setProjectName] = useState("");
     const [projectDescription, setProjectDescription] = useState("");
     const [teams, setTeams] = useState([
@@ -52,19 +52,23 @@ export default function CreateProjectModal({ isOpen, onClose}) {
         }));
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         const payload = {
             name: projectName,
             description: projectDescription,
             email: localStorage.getItem("email"),
-            teams: teams
+            teams: teams?.map(({ id, members, ...teamRest }) => ({
+                ...teamRest,
+                members: members?.map(({ id, ...memberRest }) => memberRest) ?? []
+            })) ?? []
         }
         console.log(payload);
-        projectApi.bulkImportProject(payload)
+        await projectApi.bulkImportProject(payload);
         setProjectName("");
         setTeams([{ id: Date.now(), name: "", members: [] }]);
         onClose();
+        window.location.reload();
     };
 
     return (
@@ -93,7 +97,7 @@ export default function CreateProjectModal({ isOpen, onClose}) {
                         <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
                         <textarea value={projectDescription} onChange={(e) => setProjectDescription(e.target.value)} class="h-35 w-full p-4 border rounded" placeholder="Enter your message here..."></textarea>
                     </div>
-
+                    <small>ⓘ Don't forget adding yourself to the team</small>
                     {/* Teams Section */}
                     <div className="space-y-4">
                         <div className="flex justify-between items-center">

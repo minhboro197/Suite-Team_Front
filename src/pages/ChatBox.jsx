@@ -4,6 +4,7 @@ import { Client } from "@stomp/stompjs"
 import { awsApi, baseUrl, chatApi, teamApi, userApi } from "../services/api";
 import FileUpload from "./FileUpload";
 import EmojiPicker from "emoji-picker-react";
+import SummaryModal from "../components/SummaryModal";
 
 export default function ChatBox() {
     const [activeProject, setActiveProject] = useState(
@@ -15,7 +16,13 @@ export default function ChatBox() {
 
     const [showEmoji, setShowEmoji] = useState(false);
 
-    const [isChatMinimized, setIsChatMinimized] = useState();
+    const [isChatMinimized, setIsChatMinimized] = useState(false);
+    const isChatMinimizedRef = useRef(isChatMinimized);
+
+    // 2. Keep the ref in sync whenever isChatMinimized updates
+    useEffect(() => {
+        isChatMinimizedRef.current = isChatMinimized;
+    }, [isChatMinimized]);
     const [isOpenFileUpload, setIsOpenFileUpload] = useState(false);
 
     const [stompClient, setStompClient] = useState(null);
@@ -32,21 +39,24 @@ export default function ChatBox() {
     const [messages, setMessages] = useState([]);
 
     const [shouldScroll, setShouldScroll] = useState(false);
+    const [openSumChat, setOpenSumChat] = useState(false);
+
+    const [unreadCounts, setUnreadCounts] = useState({});
 
     const handleUploadCompleted = (data) => {
         if (stompClient && data.trim() !== "") { // check connection and message input 
 
             stompClient.publish({
                 destination: "/app/chat.sendMessage",
-                body: JSON.stringify({ teamId: activeChat, sender: username, content: data, type: "FILE" })
+                body: JSON.stringify({ teamId: activeChat, sender: username, content: data.split('/').pop(), type: "FILE" })
             })
         }
         setMessageInput(""); // reset message input
         setShouldScroll(true);
     }
     const handleGetFile = async (data) => {
-        const response = await awsApi.getPresignedObject(data);
-        console.log(response);
+        const response = await awsApi.getPresignedObject(activeProject + "/" + activeChat + "/" + data);
+        //console.log(response);
         window.open(response.data);
     }
 
@@ -75,7 +85,6 @@ export default function ChatBox() {
     }
 
 
-    const [unreadCounts, setUnreadCounts] = useState({});
     const activeChatRef = useRef(activeChat);
 
     // 1. Keep ref in sync and reset unread count when the user opens a chat
@@ -112,56 +121,26 @@ export default function ChatBox() {
             ...prev,
             [chatId]: [...(prev[chatId] || []), msg],
         }));
-
+        console.log(isChatMinimizedRef);
         // Optional: add `&& msg.senderId !== currentUserId` your own not count
-        if (String(chatId) !== String(activeChatRef.current)) {
+        if (isChatMinimizedRef.current == true) {
             setUnreadCounts(prev => ({
                 ...prev,
                 [chatId]: (prev[chatId] || 0) + 1,
             }));
+        } else {
+            if (String(chatId) !== String(activeChatRef.current)) {
+                setUnreadCounts(prev => ({
+                    ...prev,
+                    [chatId]: (prev[chatId] || 0) + 1,
+                }));
+            }
         }
     }
-    // useEffect(() => {
-    //     localStorage.setItem("activeChat", activeChat);
-    //     fetchMessages(activeChat);
-    // }, [activeChat]);
-
-    // useEffect(() => {
-    //     //console.log(oldMessages);
-    // }, [oldMessages]);
-
-    // useEffect(() => {   // fetch team before connect
-    //     //connect();
-    // }, [teams]);
-
-    // const connect = () => {
-    //     const stompHeaders = {
-    //         'Authorization': `Bearer ${localStorage.getItem('atk')}`,
-    //     };
-    //     const socket = new SockJS(baseUrl + '/ws');
-    //     const client = new Client({
-    //         webSocketFactory: () => socket,
-    //         reconnectDelay: 5000,
-    //         connectHeaders: stompHeaders,
-    //     });
-
-    //     client.onConnect = () => {
-    //         setConnected(true);
-    //         teams.forEach(team => {
-    //             client.subscribe(`/topic/team/${String(team.teamId)}`, (msg) => {
-    //                 const payload = JSON.parse(msg.body);
-    //                 //setOldMessages((prev) => [...prev,payload]); // new prev with new payload
-    //                 onMessage(team.teamId, payload);
-    //             })
-    //         })
-    //     }
-    //     client.activate();
-    //     setStompClient(client);
-    // }
 
     useEffect(() => {
         if (!activeProject) return;
-        if(!teams) return;
+        if (!teams) return;
 
         const client = new Client({
             webSocketFactory: () => new SockJS(baseUrl + '/ws'),
@@ -210,18 +189,38 @@ export default function ChatBox() {
             console.error("Failed to fetch unread", error);
         }
     }
+
+    const totalUnread = Object.values(unreadCounts || {}).reduce(
+        (sum, count) => sum + (Number(count) || 0),
+        0
+    );
+
     const markAsRead = async (teamId) => {
         try {
             const response = await chatApi.markAsRead(teamId);
-            console.log(response.data);
+            //console.log(response.data);
         } catch (error) {
             console.error("Failed to fetch unread", error);
         }
     }
+    const handleMarkAsRead = async (chatId) => {
+        if (!chatId) return;
+
+        const currentUnread = Number(unreadCounts?.[String(chatId)]) || 0;
+
+        if (currentUnread > 0) {
+            console.log("mark as read");
+            setUnreadCounts(prev => ({
+                ...prev,
+                [chatId]: 0,
+            }));
+            await markAsRead(chatId);
+        }
+    };
 
     useEffect(() => {
         messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [oldMessages]);
+    }, [oldMessages, isChatMinimized, activeChat]);
 
     useEffect(() => {
 
@@ -230,14 +229,11 @@ export default function ChatBox() {
 
         fetchTeams();
 
-        //getUnread();
-
-        //markAsRead(53);
-
         setShouldScroll(true);
     }, []);
 
     const sendMessage = () => {
+        handleMarkAsRead(activeChat);
         if (stompClient && messageInput.trim() !== "") { // check connection and message input 
 
             stompClient.publish({
@@ -251,17 +247,31 @@ export default function ChatBox() {
 
     return (
         <>
-            {isChatMinimized &&
-                <div onClick={() => setIsChatMinimized(false)}
+            <SummaryModal isOpen={openSumChat} onClose={() => setOpenSumChat(false)} data={oldMessages[activeChat]}></SummaryModal>
+            {isChatMinimized && (
+                <div
+                    onClick={() => setIsChatMinimized(false)}
                     className="flex fixed bottom-5 right-8 z-10 bg-blue-500 w-20 h-20 justify-center
-                        items-center rounded-full text-white text-4xl shadow-lg
-                        cursor-pointer transition-all duration-200
-                        hover:bg-blue-600 hover:scale-110">
+            items-center rounded-full text-white text-4xl shadow-lg
+            cursor-pointer transition-all duration-200
+            hover:bg-blue-600 hover:scale-110"
+                >
                     <i className="fa-regular fa-comment-dots"></i>
-                </div>}
+
+                    {totalUnread > 0 && (
+                        <span
+                            className="absolute -top-1 -right-1 flex items-center justify-center 
+                    min-w-[1.75rem] h-7 px-1.5 text-sm font-bold text-white 
+                    bg-red-500 rounded-full border-2 border-white shadow"
+                        >
+                            {totalUnread > 99 ? '99+' : totalUnread}
+                        </span>
+                    )}
+                </div>
+            )}
             {isOpenFileUpload && (<FileUpload closeFileUpload={() => setIsOpenFileUpload(false)} onUploaded={handleUploadCompleted}></FileUpload>)}
             {!isChatMinimized && <div className="flex fixed bottom-5 right-8 z-10 border rounded-lg bg-white/20 backdrop-blur">
-                <div className="w-50 border-r">
+                <div className="w-50 border-r flex flex-col">
                     <div className="flex p-4 items-center bg-blue-500 h-10 rounded-tl-lg">Chat Message</div>
                     {teams?.map((team) => {
                         const unread = unreadCounts[team.teamId] || 0;
@@ -269,7 +279,7 @@ export default function ChatBox() {
                         return (
                             <div
                                 key={team.teamId}
-                                onClick={() => { setActiveChat(team.teamId) }}
+                                onClick={() => { setActiveChat(team.teamId); markAsRead(team.teamId) }}
                                 className={`flex justify-between p-4 items-center border-b cursor-pointer ${String(activeChat) === String(team.teamId)
                                     ? "bg-blue-100 border-l-4 border-l-blue-500" // Active Style
                                     : "hover:bg-gray-50"                         // Inactive (default) Style
@@ -280,6 +290,13 @@ export default function ChatBox() {
                             </div>
                         );
                     })}
+                    <button
+                        type="button"
+                        onClick={() => { setOpenSumChat(true); }}
+                        className="m-3 p-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 cursor-pointer"
+                    >
+                        Chat Summarize
+                    </button>
                 </div>
                 <div className="flex flex-col h-100 max-w-2xl">
                     <div className="flex bg-blue-500 h-10 rounded-tr-lg justify-end items-center p-4">
@@ -346,7 +363,7 @@ export default function ChatBox() {
                                 className="flex-1 border rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                             <button
-                                onClick={sendMessage}
+                                onClick={() => { sendMessage }}
                                 className="bg-blue-500 text-white px-6 py-2 rounded-full hover:bg-blue-600 transition"
                             >
                                 Send

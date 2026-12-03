@@ -1,15 +1,15 @@
 import { useEffect, useState, useRef } from "react";
 import { commentApi } from "../services/api";
 
-export default function CommentModel({stompClient, taskId, projectId }) {
+export default function CommentModel({ stompClient, taskId, projectId }) {
 
     const [comments, setComments] = useState([]);
     const [newComment, setNewComment] = useState("");
     const commentEndRef = useRef(null);
-
+    const userEmail = localStorage.getItem("email");
     const addComment = async (payload) => {
         try {
-            console.log(projectId)
+            //console.log(projectId)
             await commentApi.addComment(payload);
             stompClient.publish({
                 destination: "/app/task.NewComment",
@@ -19,6 +19,9 @@ export default function CommentModel({stompClient, taskId, projectId }) {
             console.log(err);
         }
     }
+    const handleDeleteComment = () => {
+
+    }
     const handleAddComment = () => {
         const trimmed = newComment.trim();
         if (!trimmed) return;
@@ -27,7 +30,7 @@ export default function CommentModel({stompClient, taskId, projectId }) {
             ...prev,
             {
                 id: tempId,
-                userEmail: localStorage.getItem("email") || "User",
+                userEmail: userEmail || "User",
                 content: trimmed,
             },
         ]);
@@ -71,12 +74,25 @@ export default function CommentModel({stompClient, taskId, projectId }) {
                         comments.map((comment) => (
                             <div
                                 key={comment.id}
-                                className="bg-white p-2.5 rounded-md border border-gray-200 shadow-xs"
+                                className="flex items-center justify-between gap-2 bg-white p-2.5 rounded-md border border-gray-200 shadow-xs"
                             >
-                                <p className="text-xs font-semibold text-gray-800">{comment.userEmail}</p>
-                                <p className="text-sm text-gray-600 mt-0.5 whitespace-pre-wrap">
-                                    {comment.content}
-                                </p>
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-semibold text-gray-800">{comment.userEmail}</p>
+                                    <p className="text-sm text-gray-600 mt-0.5 whitespace-pre-wrap break-words">
+                                        {comment.content}
+                                    </p>
+                                </div>
+
+                                {comment.userEmail == userEmail && (
+                                    <button
+                                    type="button"
+                                    onClick={() => handleDeleteComment(comment.id)}
+                                    aria-label="Delete comment"
+                                    className="shrink-0 flex h-6 w-6 items-center justify-center rounded-lg text-white-100  hover:bg-red-300 hover:text-white-100 transition-colors cursor-pointer"
+                                >
+                                    ×
+                                </button>
+                                )}
                             </div>
                         ))
                     )}

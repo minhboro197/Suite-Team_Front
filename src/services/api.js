@@ -1,10 +1,10 @@
 import axios from "axios";
 
-const API = axios.create({
-  baseURL: "http://192.168.0.225:8080",
-});
+export const baseUrl = import.meta.env.VITE_API_URL;
 
-export const baseUrl = "http://192.168.0.225:8080";
+const API = axios.create({
+  baseURL: baseUrl,
+});
 
 API.interceptors.request.use((config) => {
   const token = localStorage.getItem('atk'); // Get token from storage
@@ -19,10 +19,12 @@ API.interceptors.request.use((config) => {
 API.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    if (error.response.status === 401) {
       localStorage.removeItem('atk');
-      window.location.replace('/signin');
+      //window.location.replace('/signin');
     }
+      
+    return Promise.reject(error); // always pass the original AxiosError through
 
   }
 )
@@ -46,8 +48,8 @@ export const chatApi = {
       teamIds: Array.isArray(teamIds) ? teamIds.join(",") : teamIds,
     },
   }),
-  markAsRead: (teamId) => api.put("/read/mark", null, { params: { teamId } })
-
+  markAsRead: (teamId) => api.put("/read/mark", null, { params: { teamId } }),
+  aiSumChat: (payload) => api.post("/chat/sumchat", payload) 
 }
 
 export const userApi = {
@@ -58,7 +60,9 @@ export const taskApi = {
   createTask: (payload) => api.post('/tasks', payload),
   editTask: (payload) => api.put('/tasks', payload),
   getAllTask: (project_id) => api.get(`/tasks/project/${project_id}`),
-  getAllTaskFromTeam: (project_id, team_id) => api.get(`/tasks/project/${project_id}/team/${team_id}`)
+  getAllTaskFromTeam: (project_id, team_id) => api.get(`/tasks/project/${project_id}/team/${team_id}`),
+  genTasks : (payload) => api.post("/tasks/prompt", payload),
+  pushBulkTask: (payload) => api.post("/tasks/bulk", payload)
 }
 
 export const awsApi = {
@@ -76,6 +80,7 @@ export const projectApi = {
   getAllProject: () => api.get("/projects/userMember"),
   bulkImportProject: (payload) => api.post("/projects/bulk-import", payload),
   bulkUpdateProject: (payload) => api.put("/projects/bulk-update", payload)
+  
 }
 export const commentApi = {
   addComment : (payload) => api.post("/comments/task", payload),
@@ -87,7 +92,8 @@ export const commentApi = {
       taskIds: Array.isArray(taskIds) ? taskIds.join(",") : taskIds,
     },
   }),
-  markAsRead: (taskId) => api.put("/comment-read/mark", null, { params: { taskId } })
+  markAsRead: (taskId) => api.put("/comment-read/mark", null, { params: { taskId } }),
+  
 };
 
 export const signup = (user) => API.post("/signup", user, { withCredentials: true });

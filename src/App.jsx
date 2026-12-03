@@ -17,6 +17,7 @@ import FileStorage from './pages/FileStorage';
 import FileStorageLayout from './pages/FileStorageLayout';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ProjectSidePanel from './pages/ProjectSidePanel';
+import Landing from './pages/Landing';
 
 const queryClient = new QueryClient();
 
@@ -32,7 +33,7 @@ function App() {
       <BrowserRouter>
       <Navbar/>
         <Routes>
-          <Route path="/home" element={<Home/>}/>
+          <Route path="/home" element={<Landing/>}/>
           <Route path="/signup" element={<SignUp />} />
           <Route path='/signin' element={<SignIn />} />
           <Route path='/chatbox' element={<ChatBox />} />

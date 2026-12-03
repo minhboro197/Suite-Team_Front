@@ -9,9 +9,11 @@ const FileUpload = ({closeFileUpload, onUploaded}) => {
   const [uploadStatus, setUploadStatus] = useState({});
   const [fileQuantityWarning, setFileQuantityWarning] = useState(false);
   const [fileSizeWarning, setFileSizeWarning] = useState(false);
+  const [error, setError] = useState(null);
   const handleFileChange = (e) => {
     setFileQuantityWarning(false);
     setFileSizeWarning(false);
+    setError(null);
     const MAX_FILE_SIZE = 100 * 1024 * 1024;
     if(e.target.files) {
       const files = Array.from(e.target.files);
@@ -42,8 +44,10 @@ const FileUpload = ({closeFileUpload, onUploaded}) => {
       response = await awsApi.getPresignedUpload({'fileName': directory, 'fileType': file.type})
     } catch (error) {
       setUploadStatus((prev) => ({...prev, [file.name]: 'error'}));
+      setError("Too many request try again later");
       console.error("Failed to fetch presigned url", error);
     }
+
     try{
       setUploadStatus((prev) => ({...prev, [file.name]: 'uploading'}));
       const uploadResult = await awsApi.uploadToS3(response.data,file);
@@ -82,6 +86,9 @@ const FileUpload = ({closeFileUpload, onUploaded}) => {
           )}
           {fileSizeWarning && (
             <h1>File too large</h1>
+          )}
+          {error && (
+            <h1> {error} </h1>
           )}
             <input
               type="file"

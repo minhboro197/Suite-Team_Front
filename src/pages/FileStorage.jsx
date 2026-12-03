@@ -3,6 +3,7 @@ import { chatApi } from '../services/api';
 import { getFileCategory } from '../utils/fileHelpers';
 import ChatBox from './ChatBox';
 import { useProject, useTeam, useTask } from "../services/useQueryApi";
+import { awsApi } from '../services/api';
 
 const TeamChoice = ({ teams, activeTeam, teamLoading, onTeamChange }) => {
 
@@ -45,6 +46,13 @@ export default function FileStorage() {
     const [files, setFiles] = useState([]);
     // Filter files based on the search query
 
+    const handleGetFile = async (data) => {
+        const activeProject = localStorage.getItem("activeProject");
+        const activeTeam = localStorage.getItem("activeTeam");
+        const response = await awsApi.getPresignedObject(activeProject + "/" + activeTeam + "/" + data);
+        //console.log(response);
+        window.open(response.data);
+    }
 
     // 1. Project Initialization
     const { data: project, isLoading: projectLoading } = useProject();
@@ -192,7 +200,7 @@ export default function FileStorage() {
                 /* === GRID VIEW === */
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
                     {filteredFiles.map((file) => (
-                        <div
+                        <div onClick={()=> handleGetFile(file.name)}
                             key={file.id}
                             className="group border border-gray-200 rounded-lg p-4 flex flex-col items-center justify-center text-center hover:bg-gray-50 hover:shadow-sm cursor-pointer transition-all"
                         >
@@ -218,7 +226,7 @@ export default function FileStorage() {
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
                             {filteredFiles.map((file) => (
-                                <tr key={file.id} className="hover:bg-gray-50 cursor-pointer transition-colors">
+                                <tr onClick={()=> handleGetFile(file.name)} key={file.id} className="hover:bg-gray-50 cursor-pointer transition-colors">
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <div className="flex items-center">
                                             <div className="flex-shrink-0 h-8 w-8 flex items-center justify-center">

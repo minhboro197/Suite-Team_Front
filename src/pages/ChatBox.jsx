@@ -10,6 +10,7 @@ export default function ChatBox() {
     const [activeProject, setActiveProject] = useState(
         Number(localStorage.getItem("activeProject")) || null
     );
+
     const [activeChat, setActiveChat] = useState(
         Number(localStorage.getItem("activeChat")) || localStorage.getItem("activeTeam")
     );
@@ -209,7 +210,7 @@ export default function ChatBox() {
         const currentUnread = Number(unreadCounts?.[String(chatId)]) || 0;
 
         if (currentUnread > 0) {
-            console.log("mark as read");
+            //console.log("mark as read");
             setUnreadCounts(prev => ({
                 ...prev,
                 [chatId]: 0,
@@ -226,8 +227,9 @@ export default function ChatBox() {
 
         // run once
         emailFetch();
-
-        fetchTeams();
+        if(activeProject){
+            fetchTeams();
+        }
 
         setShouldScroll(true);
     }, []);
@@ -363,7 +365,7 @@ export default function ChatBox() {
                                 className="flex-1 border rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                             <button
-                                onClick={() => { sendMessage }}
+                                onClick={() => {sendMessage()}}
                                 className="bg-blue-500 text-white px-6 py-2 rounded-full hover:bg-blue-600 transition"
                             >
                                 Send

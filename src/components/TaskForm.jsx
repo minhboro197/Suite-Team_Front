@@ -49,14 +49,14 @@ const TaskForm = ({ stompClient,data, type, closeTaskForm }) => {
 
   // 3. Handle Form Submission
   const handleSubmit = async (e) => {
-    console.log("Sending Payload:", formData);
+    //console.log("Sending Payload:", formData);
     e.preventDefault();
     if (type === 'create') {
       const response = await taskApi.createTask(formData);
-      console.log(response);
+      //console.log(response);
     } else if (type === 'edit') {
       const response = await taskApi.editTask(formData);
-      console.log(response);
+      //console.log(response);
     }
     window.location.reload();
   };

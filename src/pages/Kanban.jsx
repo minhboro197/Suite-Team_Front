@@ -68,7 +68,7 @@ export default function Kanban({taskData}) {
 
     useEffect(() => {
         if (!activeProject && projectId) setActiveProject(projectId);
-    }, [projectId, activeProject]);
+    }, [projectId]);
 
     // 2. Team Initialization (Reacts to activeProject)
     const { data: team, isLoading: teamLoading } = useTeam(activeProject);
@@ -79,9 +79,6 @@ export default function Kanban({taskData}) {
         return savedTeam !== null ? Number(savedTeam) : undefined;
     });
 
-    // const getTaskCommentCount = async = () =>{
-    //     commentApi.getLastReadForAllTask()
-    // }
     useEffect(() => {
         if (!team?.data) return;
         const isValidTeam = team.data.some((t) => t.teamId === activeTeam);
@@ -96,9 +93,6 @@ export default function Kanban({taskData}) {
         setActiveTeam(newTeamId);
         localStorage.setItem("activeTeam", newTeamId.toString());
     };
-    // const handleChildTaskData = (data) => {
-    //     console.log(data);
-    // }
 
     return (
         <div
@@ -119,13 +113,16 @@ export default function Kanban({taskData}) {
                 <PromptModal isOpen={openAiTask} onClose={() => setOpenAiTask(false)} projectId ={activeProject} teamId ={activeTeam}></PromptModal>
                 {/* 5. Pass the IDs down so the Board can fetch the right tasks */}
                 <Board activeProject={activeProject} activeTeam={activeTeam} taskData={taskData}/>
-                <ChatBox />
+                {activeProject && (<ChatBox />)}
             </div>
         </div>
     );
 };
 
 const Board = ({ activeProject, activeTeam, taskData }) => {
+    if(activeProject == null || activeTeam == null || taskData == null){
+        return;
+    }
     const [cards, setCard] = useState([]);
     const [stompClient, setStompClient] = useState(null);
     const [connected, setConnected] = useState(false);
@@ -135,25 +132,15 @@ const Board = ({ activeProject, activeTeam, taskData }) => {
     const { data: project, isLoading: projectLoading } = useProject();
     const projectId = project?.data?.[0]?.id;
 
-    // const [activeProject, setActiveProject] = useState(() => {
-    //     const saved = localStorage.getItem("activeProject");
-    //     return saved !== null ? Number(saved) : undefined; 
-    // });
 
-
-    useEffect(() => {
-        if (!activeProject && projectId) {
-            setActiveProject(projectId);
-        }
-    }, [projectId, activeProject]);
+    // useEffect(() => {
+    //     if (!activeProject && projectId) {
+    //         setActiveProject(projectId);
+    //     }
+    // }, [projectId, activeProject]);
 
     const { data: team, isLoading: teamLoading } = useTeam(activeProject);
     const teamId = team?.data?.[0]?.teamId;
-
-    // const [activeTeam, setActiveTeam] = useState(() => {
-    //     const saved = localStorage.getItem("activeTeam");
-    //     return saved !== null ? Number(saved) : undefined;
-    // });
 
     // Validate and update activeTeam whenever team data changes
     useEffect(() => {

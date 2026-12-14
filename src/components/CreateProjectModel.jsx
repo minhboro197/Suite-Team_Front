@@ -63,7 +63,7 @@ export default function CreateProjectModal({ isOpen, onClose }) {
                 members: members?.map(({ id, ...memberRest }) => memberRest) ?? []
             })) ?? []
         }
-        console.log(payload);
+        //console.log(payload);
         await projectApi.bulkImportProject(payload);
         setProjectName("");
         setTeams([{ id: Date.now(), name: "", members: [] }]);

@@ -31,19 +31,19 @@ export default function Home() {
   // Handle submit for each form (placeholder)
   const handleTeamSubmit = (e) => {
     e.preventDefault();
-    console.log("Team submitted:", teamForm);
+    //console.log("Team submitted:", teamForm);
     setIsCreateTeam(false);
   };
 
   const handleProjectSubmit = (e) => {
     e.preventDefault();
-    console.log("Project submitted:", projectForm);
+    //console.log("Project submitted:", projectForm);
     setIsCreateProject(false);
   };
 
   const handleTaskSubmit = (e) => {
     e.preventDefault();
-    console.log("Task submitted:", taskForm);
+    //console.log("Task submitted:", taskForm);
     setIsCreateTask(false);
   };
 

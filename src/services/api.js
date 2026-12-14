@@ -20,7 +20,8 @@ API.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response.status === 401) {
-      localStorage.removeItem('atk');
+      
+      //localStorage.removeItem('atk');
       //window.location.replace('/signin');
     }
       
@@ -96,5 +97,5 @@ export const commentApi = {
   
 };
 
-export const signup = (user) => API.post("/signup", user, { withCredentials: true });
+export const signup = (user) => api.post("/signup", user);
 export const signin = (user) => API.post("/signin", user, { withCredentials: true });

@@ -23,7 +23,7 @@ export default function EditProjectModal({ mode, isOpen, onClose, project, team 
     // Populate state when modal opens with existing data
     useEffect(() => {
         if (isOpen) {
-            console.log(project);
+            //console.log(project);
             if (project) {
                 setProjectName(project.name || "");
                 setProjectDescription(project.description || "");

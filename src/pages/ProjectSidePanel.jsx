@@ -36,6 +36,7 @@ export default function ProjectSidePanel({ onSendData, taskData }) {
                 setProjects(response.data);
                 const id = localStorage.getItem("activeProject");
                 if (id !== null) {
+                    //console.log("project");
                     const matchedProject = response.data.find(
                         (project) => String(project.id) == String(id)
                     )
@@ -44,8 +45,11 @@ export default function ProjectSidePanel({ onSendData, taskData }) {
                         sendDataToParent(matchedProject.theme);
                         return id;
                     }
+                }{
+                    localStorage.setItem("activeProject", response.data[0].id);
+                    setActiveProject(response.data[0].id);
+                    //console.log("null project");
                 }
-                localStorage.setItem("activeProject", response.data[0].id);
                 return response.data[0].id;
             }
         } catch (error) {

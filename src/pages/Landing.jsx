@@ -1,19 +1,15 @@
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
-/*
-  Put your demo files in /public/media and set the paths below.
-  .mp4 / .webm play as a muted, looping video. Anything else (gif, png, webp) shows as an image.
-  Leave a value as "" to show a placeholder. Slots are 16:9.
-*/
+import { useRef,useEffect } from "react";
+
 const MEDIA = {
-  hero: "",
-  kanban: "",
-  chat: "",
-  gantt: "",
-  files: "",
-  minutes: "",
-  summary: "",
-  setup: "",
+  kanban: "vids/Kanban.mp4",
+  chat: "vids/Chat.mp4",
+  gantt: "vids/gantt.mp4",
+  files: "vids/FileSearch.mp4",
+  minutes: "vids/Aitask.mp4",
+  summary: "vids/ChatSum.mp4",
+  setup: "vids/CreateProject.mp4",
 };
 
 const Icon = ({ name, className = "" }) => (
@@ -22,15 +18,42 @@ const Icon = ({ name, className = "" }) => (
 
 function Media({ src, label }) {
   const isVideo = /\.(mp4|webm|ogg)$/i.test(src || "");
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = true; // React doesn't always set the muted attribute, and autoplay needs it
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) video.play().catch(() => {});
+        else video.pause();
+      },
+      { threshold: 0.4 } // play once 40% of the video is visible
+    );
+
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [src]);
+
   return (
-    <div className={`aspect-video w-full overflow-hidden rounded-xl bg-gray-100 shadow-lg ${src ? "border border-gray-200" : "border-2 border-dashed border-gray-300"}`}>
+    <div className={`aspect-video w-full overflow-hidden rounded-xl bg-gray-50 shadow-lg ${src ? "border border-gray-200" : "border-2 border-dashed border-gray-300"}`}>
       {!src ? (
         <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-gray-400">
           <Icon name="circle-play" className="text-5xl" />
           <p className="text-sm">Add a video or GIF: {label}</p>
         </div>
       ) : isVideo ? (
-        <video src={src} className="h-full w-full object-cover" autoPlay loop muted playsInline />
+        <video
+          ref={videoRef}
+          src={src}
+          className="h-full w-full object-cover"
+          loop
+          muted
+          playsInline
+          preload="metadata"
+        />
       ) : (
         <img src={src} alt={label} className="h-full w-full object-cover" />
       )}
@@ -40,7 +63,7 @@ function Media({ src, label }) {
 
 function Feature({ id, icon, title, text, points, media, label, flip, tint }) {
   return (
-    <section id={id} className={`scroll-mt-16 py-16 md:py-24 ${tint ? "bg-gray-50" : "bg-white"}`}>
+    <section id={id} className={`scroll-mt-16 py-16 md:py-24 ${tint ? "bg-gray-200" : "bg-white"}`}>
       <div className="mx-auto grid max-w-screen-xl items-center gap-10 px-4 md:grid-cols-2 md:gap-16">
         <div className={flip ? "md:order-2" : ""}>
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-xl text-blue-600">
@@ -95,26 +118,22 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-white text-gray-900">
-      {/* Hero */}
       <header>
-        <div className="mx-auto grid max-w-screen-xl items-center gap-12 px-4 py-16 md:grid-cols-2 md:py-24">
-          <div>
-            <h1 className="text-4xl font-extrabold tracking-tight text-gray-900 md:text-6xl">
-              One workspace where your team's work moves in real time
-            </h1>
-            <p className="mt-6 max-w-xl text-lg text-gray-600">
-              Plan on a Kanban board, talk in chat, track the timeline and share files. Everything updates for everyone the moment it changes.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to={token ? "/home" : "/signup"} className={primary}>
-                {token ? "Go to dashboard" : "Get started free"}
-              </Link>
-              <a href="#kanban" className="rounded-lg border border-gray-300 px-6 py-3 font-semibold text-gray-700 transition-colors hover:bg-gray-50">
-                See the features
-              </a>
-            </div>
+        <div className="mx-auto max-w-screen-xl px-4 py-16 text-center md:py-24">
+          <h1 className="mx-auto max-w-4xl text-4xl font-extrabold tracking-tight text-gray-900 md:text-6xl">
+            One workspace where your team's work moves in real time
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-lg text-gray-600">
+            Plan on a Kanban board, talk in chat, track the timeline and share files. Everything updates for everyone the moment it changes.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link to={token ? "/kanban" : "/signup"} className={primary}>
+              {token ? "Go to Kanban" : "Get started free"}
+            </Link>
+            <a href="#kanban" className="rounded-lg border border-gray-300 px-6 py-3 font-semibold text-gray-700 transition-colors hover:bg-gray-50">
+              See the features
+            </a>
           </div>
-          <Media src={MEDIA.hero} label="product overview" />
         </div>
       </header>
 
@@ -240,7 +259,7 @@ export default function Landing() {
               to={token ? "/home" : "/signup"}
               className="rounded-lg bg-white px-6 py-3 font-semibold text-blue-700 transition-colors hover:bg-blue-50 focus:ring-4 focus:ring-blue-300"
             >
-              {token ? "Go to dashboard" : "Get started free"}
+              {token ? "Go to Kanban" : "Get started free"}
             </Link>
             {!token && (
               <Link to="/signin" className="rounded-lg border border-blue-300 px-6 py-3 font-semibold text-white transition-colors hover:bg-blue-700">

@@ -11,6 +11,9 @@ export default function Navbar() {
     const handleLogout = () => {
         localStorage.removeItem("atk");
         localStorage.removeItem("email");
+        localStorage.removeItem("activeProject");
+        localStorage.removeItem("activeTeam");
+        localStorage.removeItem("activeChat");
         queryClient.clear();
         navigate("/signin");
     };

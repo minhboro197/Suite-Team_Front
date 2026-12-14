@@ -34,6 +34,9 @@ Aurora is engineered for high availability, horizontal scalability, and strict n
 
 ### Architectural Highlights
 
+<img width="945" height="611" alt="image" src="https://github.com/user-attachments/assets/67fb1ffc-bb1f-404b-a027-613ed9d066ac" />
+
+
 * **Network Security (VPC Isolation):** Deployed inside a custom Amazon VPC (`10.0.0.0/16`) segmented into **Private App Subnets** (ECS containers) and **Private Data Subnets** (RDS PostgreSQL). Zero direct public internet exposure for backend services or databases.
 
 * **Path-Based Routing via ALB:** Single entry point routing static frontend traffic (`/*`) and API/WebSocket traffic (`/api/*`, `/ws/*`) seamlessly with SSL/TLS termination.
@@ -45,6 +48,9 @@ Aurora is engineered for high availability, horizontal scalability, and strict n
 * **Private S3 Access via VPC Gateway Endpoint:** Media and file uploads/downloads communicate directly with Amazon S3 over the internal AWS network without traversing the public internet.
 
 ## Database Schema (ERD)
+
+<img width="940" height="622" alt="image" src="https://github.com/user-attachments/assets/53a67de0-e4c8-4c0e-8c21-7b07d8f340ef" />
+
 
 Aurora uses a normalized relational schema in **PostgreSQL** designed for multi-tenant project isolation and fast relational queries:
 

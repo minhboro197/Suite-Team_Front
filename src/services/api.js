@@ -16,19 +16,19 @@ API.interceptors.request.use((config) => {
   return Promise.reject(error);
 });
 
+let hasShown401Alert = false;
+
 API.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response.status === 401) {
-      
-      //localStorage.removeItem('atk');
-      //window.location.replace('/signin');
+    if (error.response?.status === 401 && !hasShown401Alert) {
+      hasShown401Alert = true;
+      window.alert("Session Expired logout and signin again");
     }
-      
-    return Promise.reject(error); // always pass the original AxiosError through
 
+    return Promise.reject(error); // always pass the original AxiosError through
   }
-)
+);
 
 export const api = {
   get: (url, config = {}) => API.get(url, config),

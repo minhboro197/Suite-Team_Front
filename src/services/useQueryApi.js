@@ -37,10 +37,11 @@ export const useProject = () => {
     refetchOnWindowFocus: true // Refetch if the user clicks away to another tab and comes back
     });
 }
-export const useTeam = (teamId) => {
+export const useTeam = (projectId) => {
     return useQuery({
-     queryKey: ['team', teamId],
-     queryFn: () => loadTeam(teamId),
+     queryKey: ['team', projectId],
+     queryFn: () => loadTeam(projectId),
+     enabled: projectId !== undefined,
      staleTime: 0,
     });
 }

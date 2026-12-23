@@ -122,7 +122,7 @@ export default function ChatBox() {
             ...prev,
             [chatId]: [...(prev[chatId] || []), msg],
         }));
-        console.log(isChatMinimizedRef);
+        //console.log(isChatMinimizedRef);
         // Optional: add `&& msg.senderId !== currentUserId` your own not count
         if (isChatMinimizedRef.current == true) {
             setUnreadCounts(prev => ({

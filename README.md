@@ -1,5 +1,7 @@
 # Aurora — Real-Time Collaborative Project Management & AI Workspace
 
+Backend: https://github.com/minhboro197/Suite-Team-App
+
 **Aurora** is a full-stack, real-time collaborative workspace designed to streamline team workflows. Combining live Kanban boards, instant team messaging, Gantt timeline scheduling, centralized file management, and AI-driven productivity tools, Aurora ensures every team member stays synchronized without ever hitting refresh.
 
 ## Key Features
